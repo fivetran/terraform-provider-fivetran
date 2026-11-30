@@ -197,10 +197,15 @@ func planUndeclaredImportedConfig(ctx context.Context, req resource.ModifyPlanRe
 	}
 
 	// A field set in config_secrets is declared: it moves out of config, which is a real change.
-	var secretsDiags diag.Diagnostics
-	secrets, secretsUnknown := connectionV2SecretsFromConfig(ctx, req.Config, configSecretsPath, true, &secretsDiags)
-	if secretsDiags.HasError() {
-		return false
+	// A resource without config_secrets, like fivetran_account_external_logging_v2, has none.
+	var secrets map[string]interface{}
+	var secretsUnknown bool
+	if _, ok := req.Config.Schema.GetAttributes()["config_secrets"]; ok {
+		var secretsDiags diag.Diagnostics
+		secrets, secretsUnknown = connectionV2SecretsFromConfig(ctx, req.Config, configSecretsPath, true, &secretsDiags)
+		if secretsDiags.HasError() {
+			return false
+		}
 	}
 	var fields []string
 	for _, k := range undeclaredImportedConfigFields(imported, planMap, stateMap) {

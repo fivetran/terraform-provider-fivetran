@@ -13,6 +13,7 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	resourceSchema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -251,4 +252,86 @@ func TestAccountExternalLoggingV2ValidatesConfigAgainstMetadataMock(t *testing.T
 			},
 		},
 	)
+}
+
+// Import tracks every config field the API returns, including ones the configuration doesn't
+// declare (region). Those fields stay in state instead of planning their removal, so an import
+// with nothing else to change plans no update and sends no PATCH.
+func TestAccountExternalLoggingV2ImportUndeclaredFieldsMock(t *testing.T) {
+	var logData map[string]interface{}
+	var patchHandler, deleteHandler *mock.Handler
+
+	const name = "fivetran_account_external_logging_v2.log"
+	// The provider caches metadata per service across tests, so this test uses a service no other test does.
+	config := accountExternalLoggingV2TfConfig("sumologic_import_log", "true", `site = "sumologic.example.com"`)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			stubLogMetadataNotFoundV2(t, "sumologic_import_log")
+			logData = tfmock.CreateMapFromJsonString(t, `
+			{
+				"id": "log_id",
+				"service": "sumologic_import_log",
+				"enabled": true,
+				"config": {
+					"site": "sumologic.example.com",
+					"region": "us"
+				}
+			}`)
+
+			tfmock.MockClient().When(http.MethodGet, "/v1/external-logging/account").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					if logData == nil {
+						return mock.NewResponse(req, http.StatusNotFound,
+							`{"code":"NotFound_LogService","message":"Log service not found"}`), nil
+					}
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", logData), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/external-logging/account").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", logData), nil
+				},
+			)
+			deleteHandler = tfmock.MockClient().When(http.MethodDelete, "/v1/external-logging/account").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					logData = nil
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK,
+						"Account external logging service has been deleted", nil), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		CheckDestroy: func(s *terraform.State) error {
+			tfmock.AssertEqual(t, deleteHandler.Interactions, 1)
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config + `
+
+					import {
+						to = fivetran_account_external_logging_v2.log
+						id = "log_id"
+					}`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(name, plancheck.ResourceActionNoop),
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 0)
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "config.site", "sumologic.example.com"),
+					resource.TestCheckResourceAttr(name, "config.region", "us"),
+				),
+			},
+			{
+				// the import block is removed: nothing is left to change
+				Config:   config,
+				PlanOnly: true,
+			},
+		},
+	})
 }
