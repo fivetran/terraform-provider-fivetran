@@ -1,0 +1,33 @@
+fivetran/framework/resources/connection_v2_validate.go
+  s_e871781cab7e63::t_12acbe64950f89 78-81,83,103-104,106-115,154,158,179,202,210,232,238,241-251,253-254,257-261,264-265,267-345
+fivetran/framework/resources/connection_v2_validate_test.go
+  s_e871781cab7e63::t_e49daecee54055 250,321
+  s_e871781cab7e63::t_4da886d8413bb0 609,619-626
+  s_e871781cab7e63::t_1df81b3eaf9aa1 627
+CHANGELOG.md
+  s_e871781cab7e63::t_f604b48188b36c 13
+fivetran/framework/resources/connection_v2_modify_plan.go
+  s_e871781cab7e63::t_e49daecee54055 135-142
+fivetran/framework/resources/connection_v2_enum_test.go
+  s_e871781cab7e63::t_83ef2e4ffc6f20 1-137
+fivetran/framework/resources/connection_v2_enum_mock_test.go
+  s_e871781cab7e63::t_6f5b36b9ed75a1 1-136,148-175
+  s_e871781cab7e63::t_3cae437d95768d 137,143-147
+  s_e871781cab7e63::t_fc73d21d630c7b 138-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a57c3029c0ca2993af6822d55a8dc5cf1107d254",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
