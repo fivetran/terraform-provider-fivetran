@@ -1925,6 +1925,109 @@ func TestResourceConnectorHostWithPrivateLinkMock(t *testing.T) {
 	)
 }
 
+// TestResourceConnectorSqlServerHvaHostWithPrivateLinkMock ensures that `config.host` is allowed
+// together with `private_link_id` for sql_server_hva and both are sent in the request. For this
+// service Fivetran derives `agent_host` from the private link, while `host` is the database address.
+func TestResourceConnectorSqlServerHvaHostWithPrivateLinkMock(t *testing.T) {
+	var postHandler *mock.Handler
+	var responseData map[string]interface{}
+
+	step1 := resource.TestStep{
+		Config: `
+		resource "fivetran_connector" "test_connector" {
+			provider = fivetran-provider
+
+			group_id = "group_id"
+			service = "sql_server_hva"
+
+			private_link_id = "private_link_id_1"
+
+			destination_schema {
+				prefix = "sql_server_hva"
+			}
+
+			trust_certificates = false
+			trust_fingerprints = false
+			run_setup_tests = false
+
+			config {
+				user = "user"
+				password = "password"
+				host = "db.example.com"
+				port = "1433"
+			}
+		}
+		`,
+
+		Check: resource.ComposeAggregateTestCheckFunc(
+			func(s *terraform.State) error {
+				tfmock.AssertEqual(t, postHandler.Interactions, 1)
+				return nil
+			},
+			resource.TestCheckResourceAttr("fivetran_connector.test_connector", "private_link_id", "private_link_id_1"),
+			resource.TestCheckResourceAttr("fivetran_connector.test_connector", "config.host", "db.example.com"),
+		),
+	}
+
+	resource.Test(
+		t,
+		resource.TestCase{
+			PreCheck: func() {
+				tfmock.MockClient().Reset()
+
+				tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", responseData), nil
+					},
+				)
+
+				tfmock.MockClient().When(http.MethodDelete, "/v1/connections/connector_id").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						responseData = nil
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", nil), nil
+					},
+				)
+
+				postHandler = tfmock.MockClient().When(http.MethodPost, "/v1/connections").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						body := tfmock.RequestBodyToJson(t, req)
+
+						tfmock.AssertKeyExistsAndHasValue(t, body, "service", "sql_server_hva")
+						tfmock.AssertKeyExistsAndHasValue(t, body, "private_link_id", "private_link_id_1")
+						if config, ok := tfmock.AssertKeyExists(t, body, "config").(map[string]interface{}); ok {
+							tfmock.AssertKeyExistsAndHasValue(t, config, "host", "db.example.com")
+						}
+
+						responseData = tfmock.CreateMapFromJsonString(t, createConnectorTestResponseJsonMock(
+							"connector_id",
+							"group_id",
+							"sql_server_hva",
+							"sql_server_hva",
+							"",
+							`{
+								"user": "user",
+								"password": "******",
+								"host": "db.example.com",
+								"port": 1433
+							}`,
+						))
+						responseData["private_link_id"] = "private_link_id_1"
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", responseData), nil
+					},
+				)
+			},
+			ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+			CheckDestroy: func(s *terraform.State) error {
+				tfmock.AssertEmpty(t, responseData)
+				return nil
+			},
+			Steps: []resource.TestStep{
+				step1,
+			},
+		},
+	)
+}
+
 func TestResourceConnectorMock(t *testing.T) {
 	var postHandler *mock.Handler
 	step1 := resource.TestStep{
