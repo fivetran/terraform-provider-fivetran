@@ -348,7 +348,8 @@ func project(remote, mask map[string]interface{}, slot *metadata.Property, servi
 		}
 
 		if prop != nil && prop.Readonly {
-			result[key] = coerceToMetadataType(remoteVal, prop)
+			// The remote value wins, but a configured string equal to it is kept, as for other fields.
+			result[key] = projectScalar(remoteVal, maskVal, prop)
 			continue
 		}
 

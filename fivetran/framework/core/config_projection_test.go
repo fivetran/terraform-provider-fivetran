@@ -915,3 +915,19 @@ func TestProject_ConfiguredStringsInNestedListKeepStrings(t *testing.T) {
 		t.Fatalf("project() = %#v, want the drifted item %#v", got, want)
 	}
 }
+
+// A readonly field takes the remote value, but a configured string equal to it stays in state.
+func TestProject_ReadonlyConfiguredStringMatchingRemoteKeepsString(t *testing.T) {
+	slot := makeSlot(map[string]*metadata.Property{"interval": {Type: "integer", Readonly: true}})
+	mask := map[string]interface{}{"interval": "10"}
+
+	if got := ProjectDynamic(map[string]interface{}{"interval": float64(10)}, mask, slot); !reflect.DeepEqual(got, mask) {
+		t.Fatalf("project() = %#v, want the configured string %#v", got, mask)
+	}
+	if got := ProjectDynamic(map[string]interface{}{"interval": float64(11)}, mask, slot); got["interval"] != float64(11) {
+		t.Fatalf("project() interval = %#v, want the remote value", got["interval"])
+	}
+	if got := ProjectDynamic(map[string]interface{}{"interval": "12"}, map[string]interface{}{"interval": int64(10)}, slot); got["interval"] != int64(12) {
+		t.Fatalf("project() interval = %#v, want the remote string coerced to int64(12)", got["interval"])
+	}
+}
