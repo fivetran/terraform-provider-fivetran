@@ -395,6 +395,17 @@ func projectList(remote, mask []interface{}, itemSlot *metadata.Property, servic
 	result := make([]interface{}, len(remote))
 	for i, remoteItem := range remote {
 		result[i] = projectScalar(remoteItem, mask[i], itemSlot)
+		if maskList, ok := mask[i].([]interface{}); ok {
+			if remoteList, ok := remoteItem.([]interface{}); ok {
+				// A list of lists: project each level, so configured strings are kept at any depth.
+				var nestedItemSlot *metadata.Property
+				if itemSlot != nil {
+					nestedItemSlot = itemSlot.Items
+				}
+				result[i] = projectList(remoteList, maskList, nestedItemSlot, service, listPath)
+				continue
+			}
+		}
 		maskItem, ok := mask[i].(map[string]interface{})
 		if !ok {
 			continue
@@ -427,6 +438,10 @@ func coerceToMetadataType(value interface{}, prop *metadata.Property) interface{
 			return i
 		}
 	case "number":
+		// A whole number is parsed as an integer first: float64 rounds integers above 2^53.
+		if i, err := strconv.ParseInt(str, 10, 64); err == nil {
+			return i
+		}
 		if f, err := strconv.ParseFloat(str, 64); err == nil {
 			return f
 		}

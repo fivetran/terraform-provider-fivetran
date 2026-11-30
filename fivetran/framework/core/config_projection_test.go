@@ -876,3 +876,42 @@ func TestPrepareConfigPatchDynamic_CoercesStrings(t *testing.T) {
 		t.Fatalf("patch = %#v, want %#v", patch, want)
 	}
 }
+
+// A whole number string for a number field keeps its exact value, like the same integer literal in
+// the configuration; float64 would round it above 2^53.
+func TestCoerceToMetadataType_LargeIntegerForNumberField(t *testing.T) {
+	number := &metadata.Property{Type: "number"}
+	if got := CoerceToMetadataType("9007199254740993", number); got != int64(9007199254740993) {
+		t.Fatalf("CoerceToMetadataType() = %#v, want int64(9007199254740993)", got)
+	}
+	if got := CoerceToMetadataType("1.5", number); got != 1.5 {
+		t.Fatalf("CoerceToMetadataType() = %#v, want 1.5", got)
+	}
+	// differs from the next integer, so a change is still sent
+	patch := PrepareConfigPatchDynamic(
+		map[string]interface{}{"n": "9007199254740993"},
+		map[string]interface{}{"n": int64(9007199254740992)},
+		makeSlot(map[string]*metadata.Property{"n": number}))
+	if !reflect.DeepEqual(patch, map[string]interface{}{"n": int64(9007199254740993)}) {
+		t.Fatalf("patch = %#v, want the exact value", patch)
+	}
+}
+
+// Configured strings in a list of lists stay in state when the API returns the same numbers.
+func TestProject_ConfiguredStringsInNestedListKeepStrings(t *testing.T) {
+	slot := makeSlot(map[string]*metadata.Property{
+		"ranges": {Type: "array", Items: &metadata.Property{Type: "array", Items: &metadata.Property{Type: "integer"}}},
+	})
+	mask := map[string]interface{}{"ranges": []interface{}{[]interface{}{"22", "23"}}}
+
+	got := ProjectDynamic(map[string]interface{}{"ranges": []interface{}{[]interface{}{float64(22), float64(23)}}}, mask, slot)
+	if !reflect.DeepEqual(got, mask) {
+		t.Fatalf("project() = %#v, want the configured strings %#v", got, mask)
+	}
+
+	got = ProjectDynamic(map[string]interface{}{"ranges": []interface{}{[]interface{}{float64(22), float64(24)}}}, mask, slot)
+	want := map[string]interface{}{"ranges": []interface{}{[]interface{}{"22", float64(24)}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("project() = %#v, want the drifted item %#v", got, want)
+	}
+}
