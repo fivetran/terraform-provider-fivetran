@@ -132,6 +132,14 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		}
 	}
 
+	// On create and on replacement every value is new, so no prior value is compared.
+	enumStateConfig, enumStateAuth := stateConfig, stateAuth
+	if isCreate || isRootReplacement {
+		enumStateConfig, enumStateAuth = nil, nil
+	}
+	validateDynamicEnums(planConfig, enumStateConfig, &meta.Config, path.Root("config"), &resp.Diagnostics)
+	validateDynamicEnums(planAuth, enumStateAuth, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
+
 	if isCreate {
 		validateRequired()
 		return
