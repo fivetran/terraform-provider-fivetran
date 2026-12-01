@@ -329,7 +329,7 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 			"time_of_day": resourceSchema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The time of day for scheduled syncs (format: HH:MM).",
+				Description: "The time of day for scheduled syncs (format: HH:MM). Fivetran starts the sync up to 60 minutes after this time and returns that actual start time; Terraform keeps the configured value in state as long as the returned time is within that hour.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},

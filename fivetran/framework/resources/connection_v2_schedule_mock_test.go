@@ -1,0 +1,225 @@
+package resources_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/fivetran/go-fivetran/tests/mock"
+	tfmock "github.com/fivetran/terraform-provider-fivetran/fivetran/tests/mock"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+// The provider caches metadata per service across tests, so this test uses a service no other test does.
+const connectionV2ScheduleMetadataResponse = `{
+	"id": "schedule_offset_db",
+	"name": "Schedule Offset DB",
+	"config": {
+		"type": "object",
+		"properties": {
+			"schema_prefix": {"type": "string", "immutable": true}
+		}
+	},
+	"auth": {"type": "object", "properties": {}}
+}`
+
+func connectionV2ScheduleTfConfig(schedule string) string {
+	return `
+		resource "fivetran_connection_v2" "test" {
+			provider = fivetran-provider
+
+			group_id                 = "group_id"
+			service                  = "schedule_offset_db"
+			destination_schema_names = "FIVETRAN_NAMING"
+
+			config = {
+				schema_prefix = "scheduled"
+			}
+			` + schedule + `
+		}`
+}
+
+// The schedule object is sent to the API: on create in an update right after it, because the
+// create request can't carry it, and on update when it changes. Fivetran returns the actual sync
+// start time, which adds an offset of up to 60 minutes to the requested time_of_day, so state
+// keeps the configured time. A time changed outside Terraform still shows as drift.
+func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
+	var storedSchedule map[string]interface{}
+	var patchSchedules []map[string]interface{}
+	var postHandler, deleteHandler *mock.Handler
+
+	// Fivetran keeps the requested hour and adds its own minutes.
+	withOffset := func(schedule map[string]interface{}) map[string]interface{} {
+		result := map[string]interface{}{}
+		for k, v := range schedule {
+			result[k] = v
+		}
+		if timeOfDay, ok := result["time_of_day"].(string); ok {
+			result["time_of_day"] = strings.SplitN(timeOfDay, ":", 2)[0] + ":36:30"
+		}
+		return result
+	}
+
+	connectionResponse := func() map[string]interface{} {
+		return map[string]interface{}{
+			"id":                       "connection_id",
+			"group_id":                 "group_id",
+			"service":                  "schedule_offset_db",
+			"service_version":          1,
+			"schema":                   "scheduled",
+			"paused":                   true,
+			"destination_schema_names": "FIVETRAN_NAMING",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"sync_state":         "paused",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"setup_tests": []interface{}{},
+			"config":      map[string]interface{}{"schema_prefix": "scheduled"},
+			"schedule":    storedSchedule,
+		}
+	}
+
+	const name = "fivetran_connection_v2.test"
+	schedule := func(timeOfDay string) string {
+		return `schedule = {
+				schedule_type = "DAILY"
+				time_of_day   = "` + timeOfDay + `"
+			}`
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			patchSchedules = nil
+			// A new connection gets Fivetran's default schedule.
+			storedSchedule = map[string]interface{}{"schedule_type": "INTERVAL", "interval": 360}
+
+			tfmock.MockClient().When(http.MethodGet, "/v1/metadata/connector-types/schedule_offset_db").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success",
+						tfmock.CreateMapFromJsonString(t, connectionV2ScheduleMetadataResponse)), nil
+				},
+			)
+			tfmock.MockClient().When(http.MethodGet, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			postHandler = tfmock.MockClient().When(http.MethodPost, "/v1/connections").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					tfmock.AssertKeyDoesNotExist(t, tfmock.RequestBodyToJson(t, req), "schedule")
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", connectionResponse()), nil
+				},
+			)
+			tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					body := tfmock.RequestBodyToJson(t, req)
+					if schedule, ok := body["schedule"].(map[string]interface{}); ok {
+						patchSchedules = append(patchSchedules, schedule)
+						storedSchedule = withOffset(schedule)
+					}
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			deleteHandler = tfmock.MockClient().When(http.MethodDelete, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", nil), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		CheckDestroy: func(s *terraform.State) error {
+			tfmock.AssertEqual(t, deleteHandler.Interactions, 1)
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				// create, then send the schedule; Fivetran answers 02:36:30
+				Config: connectionV2ScheduleTfConfig(schedule("02:00")),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, postHandler.Interactions, 1)
+						tfmock.AssertEqual(t, len(patchSchedules), 1)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[0], "schedule_type", "DAILY")
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[0], "time_of_day", "02:00")
+						tfmock.AssertEqual(t, storedSchedule["time_of_day"], "02:36:30")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.schedule_type", "DAILY"),
+					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:00"),
+				),
+			},
+			{
+				// refresh reads 02:36:30 again: nothing to change
+				Config:   connectionV2ScheduleTfConfig(schedule("02:00")),
+				PlanOnly: true,
+			},
+			{
+				// a new time is sent; Fivetran answers 05:36:30
+				Config: connectionV2ScheduleTfConfig(schedule("05:00")),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(name, plancheck.ResourceActionUpdate),
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchSchedules), 2)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[1], "time_of_day", "05:00")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "05:00"),
+				),
+			},
+			{
+				// changed outside Terraform to another hour: drift
+				PreConfig: func() {
+					storedSchedule = map[string]interface{}{"schedule_type": "DAILY", "time_of_day": "09:12:00"}
+				},
+				Config:             connectionV2ScheduleTfConfig(schedule("05:00")),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				// Forget the connection without deleting it, to import it again below.
+				Config: `
+					removed {
+						from = fivetran_connection_v2.test
+						lifecycle {
+							destroy = false
+						}
+					}`,
+			},
+			{
+				// The case from the issue: the imported connection already starts at 02:36:30 and the
+				// configuration asks for 02:00. Import doesn't store the schedule, so the apply sends
+				// it, and the offset Fivetran answers with is no inconsistent result.
+				PreConfig: func() {
+					storedSchedule = map[string]interface{}{"schedule_type": "DAILY", "time_of_day": "02:36:30"}
+				},
+				Config: connectionV2ScheduleTfConfig(schedule("02:00")) + `
+
+					import {
+						to = fivetran_connection_v2.test
+						id = "connection_id"
+					}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchSchedules), 3)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[2], "time_of_day", "02:00")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:00"),
+				),
+			},
+			{
+				Config:   connectionV2ScheduleTfConfig(schedule("02:00")),
+				PlanOnly: true,
+			},
+		},
+	})
+}

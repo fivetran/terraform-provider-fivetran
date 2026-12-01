@@ -171,6 +171,26 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
+	// The create request can't carry the schedule object, so a configured schedule is sent in an
+	// update right after it.
+	var scheduleErr error
+	if schedule := connectionV2ScheduleRequest(schedulePlan); schedule != nil {
+		scheduleResponse, err := r.GetClient().NewConnectionUpdate().
+			ConnectionID(response.Data.ID).
+			RunSetupTests(false).
+			TrustCertificates(trustCertificatesPlan).
+			TrustFingerprints(trustFingerprintsPlan).
+			Schedule(schedule).
+			DoCustomWithUserAgentSuffix(ctx, connectionV2UserAgentSuffix)
+		if err != nil {
+			scheduleErr = fmt.Errorf("%v; code: %v; message: %v", err, scheduleResponse.Code, scheduleResponse.Message)
+		} else {
+			// The setup tests ran with the create request.
+			scheduleResponse.Data.SetupTests = response.Data.SetupTests
+			response = scheduleResponse
+		}
+	}
+
 	resp.Diagnostics.Append(data.ReadFromCreateResponse(ctx, response, meta, configMap)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -187,6 +207,13 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 	r.warnFailedSetupTests(response.Data.SetupTests, &resp.Diagnostics)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if scheduleErr != nil {
+		// The connection exists, so it stays in state; Terraform marks it tainted because of the error.
+		resp.Diagnostics.AddError(
+			"Unable to Set Connection V2 Schedule.",
+			fmt.Sprintf("The connection %s was created, but setting its schedule failed: %v", response.Data.ID, scheduleErr),
+		)
+	}
 }
 
 func (r *connectionV2) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -523,6 +550,7 @@ func (r *connectionV2) hasRootFieldChanges(plan, state model.ConnectionV2Resourc
 		{plan.DataDelaySensitivity, state.DataDelaySensitivity},
 		{plan.DataDelayThreshold, state.DataDelayThreshold},
 		{plan.DataChecks, state.DataChecks},
+		{plan.Schedule, state.Schedule},
 	}
 	for _, f := range fields {
 		if fieldChanged(f.plan, f.state) {
@@ -548,6 +576,11 @@ func (r *connectionV2) applyUpdateRootFields(svc *connections.ConnectionUpdateSe
 	}
 	if !plan.DailySyncTime.Equal(state.DailySyncTime) && !plan.DailySyncTime.IsNull() && !plan.DailySyncTime.IsUnknown() {
 		svc.DailySyncTime(plan.DailySyncTime.ValueString())
+	}
+	if fieldChanged(plan.Schedule, state.Schedule) {
+		if schedule := connectionV2ScheduleRequest(plan.Schedule); schedule != nil {
+			svc.Schedule(schedule)
+		}
 	}
 	if !plan.DestinationConfiguration.Equal(state.DestinationConfiguration) && !plan.DestinationConfiguration.IsNull() && !plan.DestinationConfiguration.IsUnknown() {
 		svc.DestinationConfiguration(connectionV2DestinationConfigurationRequest(plan.DestinationConfiguration))
@@ -615,6 +648,45 @@ func preserveObject(value, fallback types.Object) types.Object {
 		return fallback
 	}
 	return value
+}
+
+// connectionV2ScheduleRequest returns the schedule to send, with the known values of a configured
+// schedule object, or nil when there is none.
+func connectionV2ScheduleRequest(value types.Object) *connections.ConnectorSchedule {
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	attrs := value.Attributes()
+	schedule := &connections.ConnectorSchedule{}
+	set := false
+	knownString := func(name string) *string {
+		if v, ok := attrs[name].(types.String); ok && !v.IsNull() && !v.IsUnknown() {
+			s := v.ValueString()
+			set = true
+			return &s
+		}
+		return nil
+	}
+	schedule.ScheduleType = knownString("schedule_type")
+	schedule.TimeOfDay = knownString("time_of_day")
+	schedule.Cron = knownString("cron")
+	if v, ok := attrs["interval"].(types.Int64); ok && !v.IsNull() && !v.IsUnknown() {
+		interval := int(v.ValueInt64())
+		schedule.Interval = &interval
+		set = true
+	}
+	if v, ok := attrs["days_of_week"].(types.Set); ok && !v.IsNull() && !v.IsUnknown() {
+		for _, element := range v.Elements() {
+			if day, ok := element.(types.String); ok && !day.IsNull() && !day.IsUnknown() {
+				schedule.DaysOfWeek = append(schedule.DaysOfWeek, day.ValueString())
+			}
+		}
+		set = true
+	}
+	if !set {
+		return nil
+	}
+	return schedule
 }
 
 func connectionV2ConnectCardConfigRequest(value types.Object) *connections.ConnectCardConfig {

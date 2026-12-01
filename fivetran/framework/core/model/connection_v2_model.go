@@ -339,7 +339,7 @@ func connectionV2ScheduleValue(schedule *connections.ConnectorSchedule, existing
 	}
 
 	if schedule.TimeOfDay != nil {
-		vals["time_of_day"] = types.StringValue(*schedule.TimeOfDay)
+		vals["time_of_day"] = scheduleTimeOfDayValue(*schedule.TimeOfDay, existing)
 	} else {
 		vals["time_of_day"] = types.StringNull()
 	}
@@ -361,4 +361,43 @@ func connectionV2ScheduleValue(schedule *connections.ConnectorSchedule, existing
 	}
 
 	return types.ObjectValueMust(ConnectionV2ScheduleAttrTypes(), vals)
+}
+
+// scheduleTimeOfDayValue returns the time_of_day to store. The API returns the actual sync start
+// time, which adds an offset of 0 to 60 minutes to the requested time: 02:36:30 for a requested
+// 02:00. When the existing value (the plan, or the state on refresh) is a time that the API's
+// time falls within 60 minutes after, the existing value is kept. Any other API time is stored, so
+// a schedule changed outside Terraform still shows as drift.
+func scheduleTimeOfDayValue(remote string, existing types.Object) types.String {
+	if prior, ok := existing.Attributes()["time_of_day"].(types.String); ok && !prior.IsNull() && !prior.IsUnknown() {
+		if timeOfDayWithinOffset(prior.ValueString(), remote) {
+			return prior
+		}
+	}
+	return types.StringValue(remote)
+}
+
+// timeOfDayWithinOffset reports whether actual is between requested and 60 minutes after it,
+// across midnight too.
+func timeOfDayWithinOffset(requested, actual string) bool {
+	r, ok := parseTimeOfDay(requested)
+	if !ok {
+		return false
+	}
+	a, ok := parseTimeOfDay(actual)
+	if !ok {
+		return false
+	}
+	const day = 24 * time.Hour
+	delta := ((a-r)%day + day) % day
+	return delta <= time.Hour
+}
+
+func parseTimeOfDay(value string) (time.Duration, bool) {
+	for _, layout := range []string{"15:04:05", "15:04"} {
+		if t, err := time.Parse(layout, value); err == nil {
+			return time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute + time.Duration(t.Second())*time.Second, true
+		}
+	}
+	return 0, false
 }
