@@ -273,8 +273,10 @@ func enumValueDetail(value string, prop *metadata.Property, valuePath path.Path)
 // that isn't allowed is an error when it is new or changed. When it equals the prior value it is
 // only a warning: live connections can hold values that metadata no longer lists, such as
 // update_method = TELEPORT, and with ignore_changes the plan holds the prior values, so an error
-// would fail every plan for a value Terraform doesn't send. stateValues is nil on create and on
-// replacement, when every value is new.
+// would fail every plan for a value Terraform doesn't send. stateValues holds only the prior values
+// that won't be sent: it is nil on create and on replacement, and the caller leaves out the fields
+// an update sends (see withoutPatchedFields), so a legacy value resent with a changed sibling or
+// list item is an error too.
 func validateDynamicEnums(planValues, stateValues map[string]interface{}, slot *metadata.Property, root path.Path, diags *diag.Diagnostics) {
 	if slot == nil {
 		return
