@@ -184,11 +184,11 @@ Optional:
 
 Optional:
 
-- `cron` (String) The cron expression for scheduled syncs (used when schedule_type is CRON).
-- `days_of_week` (Set of String) The days of the week for scheduled syncs (used when schedule_type is WEEKLY).
-- `interval` (Number) The interval in minutes between syncs (used when schedule_type is INTERVAL).
-- `schedule_type` (String) The schedule type. Supported values: INTERVAL, DAILY, WEEKLY, MONTHLY, CRON. Required when `schedule` is set.
-- `time_of_day` (String) The time of day for scheduled syncs (format: HH:MM). Fivetran starts the sync up to 60 minutes after this time and returns that actual start time; Terraform keeps the configured value in state as long as the returned time is within that hour.
+- `cron` (String) The cron expression for the sync schedule. Required when `schedule_type` is `CRON`.
+- `days_of_week` (Set of String) The days of the week to run syncs, with `schedule_type` `INTERVAL` or `TIME_OF_DAY`. Supported values: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY`. It can't be empty: to sync every day, list all seven days.
+- `interval` (Number) The interval in minutes between syncs. Required when `schedule_type` is `INTERVAL`.
+- `schedule_type` (String) The schedule type. Supported values: `INTERVAL`, `TIME_OF_DAY`, `CRON`, `MANUAL`. Required when `schedule` is set.
+- `time_of_day` (String) The time of day to start syncs, in whole hours from `00:00` to `23:00`. Required when `schedule_type` is `TIME_OF_DAY`. Fivetran starts the sync at an offset of up to 60 minutes within this hour and returns that actual start time; Terraform treats a start time within the configured hour as the configured time.
 
 
 <a id="nestedatt--status"></a>

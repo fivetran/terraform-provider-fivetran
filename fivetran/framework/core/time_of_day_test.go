@@ -30,3 +30,18 @@ func TestTimeOfDayWithinOffset(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestedTimeOfDay(t *testing.T) {
+	t.Parallel()
+	for planned, want := range map[string]string{
+		"02:00":      "02:00",
+		"02:36:30":   "02:00",
+		"23:59:59":   "23:00",
+		"00:12":      "00:00",
+		"not-a-time": "not-a-time",
+	} {
+		if got := RequestedTimeOfDay(planned); got != want {
+			t.Errorf("RequestedTimeOfDay(%q) = %q, want %q", planned, got, want)
+		}
+	}
+}

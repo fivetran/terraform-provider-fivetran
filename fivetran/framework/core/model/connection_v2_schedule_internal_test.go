@@ -11,7 +11,7 @@ func TestScheduleTimeOfDayValue(t *testing.T) {
 	t.Parallel()
 	existing := func(timeOfDay attr.Value) types.Object {
 		values := map[string]attr.Value{
-			"schedule_type": types.StringValue("DAILY"),
+			"schedule_type": types.StringValue("TIME_OF_DAY"),
 			"interval":      types.Int64Null(),
 			"time_of_day":   timeOfDay,
 			"cron":          types.StringNull(),
