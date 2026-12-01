@@ -38,14 +38,26 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"name": resourceSchema.StringAttribute{
 			Computed:    true,
 			Description: "The connection's name.",
+			PlanModifiers: []planmodifier.String{
+				// Set by the API and never changed by an update.
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"connected_by": resourceSchema.StringAttribute{
 			Computed:    true,
 			Description: "The unique identifier of the user who created the connection in your account.",
+			PlanModifiers: []planmodifier.String{
+				// Set by the API and never changed by an update.
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"created_at": resourceSchema.StringAttribute{
 			Computed:    true,
 			Description: "The timestamp of the time the connection was created in your account.",
+			PlanModifiers: []planmodifier.String{
+				// Set by the API and never changed by an update.
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"group_id": resourceSchema.StringAttribute{
 			Required:    true,
@@ -102,6 +114,10 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"service_version": resourceSchema.StringAttribute{
 			Computed:    true,
 			Description: "The connection type version within the Fivetran system.",
+			PlanModifiers: []planmodifier.String{
+				// Set by the API and never changed by an update.
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"sync_frequency": resourceSchema.Int64Attribute{
 			Optional:    true,
