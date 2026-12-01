@@ -133,7 +133,7 @@ resource "fivetran_connection_v2" "connection" {
 - `config_secrets` (Dynamic, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only service-specific connection configuration fields, merged with `config` when sent to the API. Accepts ephemeral values and is never stored in the plan or state. A field must not be set in both `config` and `config_secrets`. Mutable fields are sent on migration from `config` or when `config_secrets_version` changes. Immutable and read-only fields are excluded from updates. Requires Terraform 1.11 or later. See [Secrets in config](#secrets-in-config).
 - `config_secrets_version` (Number) Version of `config_secrets`. Change it to send the current mutable `config_secrets` values to the API.
 - `connect_card_config` (Attributes) Configuration for the interactive Connect Card setup flow. (see [below for nested schema](#nestedatt--connect_card_config))
-- `daily_sync_time` (String) Sync start time. Only used when `sync_frequency` is `1440`.
+- `daily_sync_time` (String) Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.
 - `data_checks` (Boolean) Specifies whether data validation is enabled for the connection.
 - `data_delay_sensitivity` (String) The level of data delay notification threshold. Possible values: `LOW`, `NORMAL`, `HIGH`, `CUSTOM`, `SYNC_FREQUENCY`.
 - `data_delay_threshold` (Number) Custom sync delay notification threshold in minutes. Only used when `data_delay_sensitivity` is `CUSTOM`.
@@ -144,9 +144,9 @@ resource "fivetran_connection_v2" "connection" {
 - `private_link_id` (String) The private link ID. Required when `networking_method` is `PrivateLink`.
 - `proxy_agent_id` (String) The ID of the proxy agent to use. Required when `networking_method` is `ProxyAgent`.
 - `run_setup_tests` (Boolean) Whether to run setup tests when creating or updating the connection.
-- `schedule` (Attributes) The connection schedule configuration. (see [below for nested schema](#nestedatt--schedule))
+- `schedule` (Attributes) The connection schedule configuration. This is the recommended way to set the schedule. It can't be set together with `sync_frequency` or `daily_sync_time`, because both would set the schedule in the same update. (see [below for nested schema](#nestedatt--schedule))
 - `schedule_type` (String) The connection schedule configuration type. Supported values: `auto`, `manual`.
-- `sync_frequency` (Number) The connection sync frequency in minutes.
+- `sync_frequency` (Number) The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.
 - `trust_certificates` (Boolean) Whether Fivetran should trust certificates automatically.
 - `trust_fingerprints` (Boolean) Whether Fivetran should trust SSH fingerprints automatically.
 

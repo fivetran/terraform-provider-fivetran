@@ -1,11 +1,17 @@
 package schema
 
 import (
+	"context"
+
+	"github.com/fivetran/terraform-provider-fivetran/fivetran/framework/core"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	resourceSchema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -98,7 +104,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"sync_frequency": resourceSchema.Int64Attribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "The connection sync frequency in minutes.",
+			Description: "The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.Int64{
 				int64planmodifier.UseStateForUnknown(),
 			},
@@ -122,7 +128,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"daily_sync_time": resourceSchema.StringAttribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "Sync start time. Only used when `sync_frequency` is `1440`.",
+			Description: "Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.UseStateForUnknown(),
 			},
@@ -308,7 +314,10 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 	return resourceSchema.SingleNestedAttribute{
 		Optional:    true,
 		Computed:    true,
-		Description: "The connection schedule configuration.",
+		Description: "The connection schedule configuration. This is the recommended way to set the schedule. It can't be set together with `sync_frequency` or `daily_sync_time`, because both would set the schedule in the same update.",
+		Validators: []validator.Object{
+			objectvalidator.ConflictsWith(path.MatchRoot("sync_frequency"), path.MatchRoot("daily_sync_time")),
+		},
 		Attributes: map[string]resourceSchema.Attribute{
 			"schedule_type": resourceSchema.StringAttribute{
 				Optional:    true,
@@ -332,6 +341,7 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 				Description: "The time of day for scheduled syncs (format: HH:MM). Fivetran starts the sync up to 60 minutes after this time and returns that actual start time; Terraform keeps the configured value in state as long as the returned time is within that hour.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					timeOfDayOffsetPlanModifier{},
 				},
 			},
 			"days_of_week": resourceSchema.SetAttribute{
@@ -339,6 +349,9 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 				Optional:    true,
 				Computed:    true,
 				Description: "The days of the week for scheduled syncs (used when schedule_type is WEEKLY).",
+				PlanModifiers: []planmodifier.Set{
+					setplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"cron": resourceSchema.StringAttribute{
 				Optional:    true,
@@ -349,5 +362,32 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 				},
 			},
 		},
+	}
+}
+
+// timeOfDayOffsetPlanModifier plans the stored schedule time_of_day when the configured time is the
+// one Fivetran started it from (see core.TimeOfDayWithinOffset). Fivetran stores the actual sync
+// start time, within the requested hour, and import stores what it returns: 02:36:30 for a
+// configured 02:00. That is the same schedule, so the plan keeps the stored value instead of an
+// update.
+type timeOfDayOffsetPlanModifier struct{}
+
+func (timeOfDayOffsetPlanModifier) Description(context.Context) string {
+	return "Keeps the stored time when it is in the configured hour."
+}
+
+func (m timeOfDayOffsetPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (timeOfDayOffsetPlanModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.StateValue.IsNull() || req.StateValue.IsUnknown() || req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if req.ConfigValue.Equal(req.StateValue) {
+		return
+	}
+	if core.TimeOfDayWithinOffset(req.ConfigValue.ValueString(), req.StateValue.ValueString()) {
+		resp.PlanValue = req.StateValue
 	}
 }

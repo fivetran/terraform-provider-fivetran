@@ -18,7 +18,7 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	if req.Plan.Raw.IsNull() {
 		return
 	}
-	if planUndeclaredImportedConfig(ctx, req, resp, "connection") {
+	if planUndeclaredImportedConfig(ctx, req, resp, "connection") || connectionV2ScheduleKeptFromState(ctx, req) {
 		defer restoreUnchangedImportedPlan(ctx, req, resp)
 	}
 
@@ -160,6 +160,28 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	if hasImmutableReplacement {
 		validateRequired()
 	}
+}
+
+// connectionV2ScheduleKeptFromState reports whether the plan keeps the stored schedule although the
+// configured one differs: the configured time_of_day is the time Fivetran started the stored one
+// from (see timeOfDayOffsetPlanModifier). Terraform's proposed plan differed from state there, so
+// the framework already marked the computed attributes unknown; restoreUnchangedImportedPlan
+// plans the prior state when nothing else changes.
+func connectionV2ScheduleKeptFromState(ctx context.Context, req resource.ModifyPlanRequest) bool {
+	if req.State.Raw.IsNull() || req.Config.Schema == nil || req.Config.Raw.IsNull() {
+		return false
+	}
+	var planned, stored, configured types.Object
+	if d := req.Plan.GetAttribute(ctx, path.Root("schedule"), &planned); d.HasError() {
+		return false
+	}
+	if d := req.State.GetAttribute(ctx, path.Root("schedule"), &stored); d.HasError() {
+		return false
+	}
+	if d := req.Config.GetAttribute(ctx, path.Root("schedule"), &configured); d.HasError() {
+		return false
+	}
+	return !stored.IsNull() && planned.Equal(stored) && !configured.Equal(stored)
 }
 
 // appendMovedSecretsRequiresReplace plans a replacement when an immutable field moved from config

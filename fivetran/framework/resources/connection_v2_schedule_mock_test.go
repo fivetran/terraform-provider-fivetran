@@ -2,6 +2,7 @@ package resources_test
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -42,7 +43,8 @@ func connectionV2ScheduleTfConfig(schedule string) string {
 }
 
 // The schedule object is sent to the API: on create in an update right after it, because the
-// create request can't carry it, and on update when it changes. Fivetran returns the actual sync
+// create request can't carry it, and on update when it changes. It can't be combined with the
+// top-level sync_frequency and daily_sync_time. Fivetran returns the actual sync
 // start time, which adds an offset of up to 60 minutes to the requested time_of_day, so state
 // keeps the configured time. A time changed outside Terraform still shows as drift.
 func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
@@ -140,6 +142,14 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 		},
 		Steps: []resource.TestStep{
 			{
+				// The schedule object and the top-level schedule fields would both set the schedule.
+				Config: connectionV2ScheduleTfConfig(schedule("02:00") + `
+			sync_frequency  = 1440
+			daily_sync_time = "02:00"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Attribute "sync_frequency" cannot be specified when "schedule" is specified`),
+			},
+			{
 				// create, then send the schedule; Fivetran answers 02:36:30
 				Config: connectionV2ScheduleTfConfig(schedule("02:00")),
 				Check: resource.ComposeAggregateTestCheckFunc(
@@ -196,8 +206,8 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 			},
 			{
 				// The case from the issue: the imported connection already starts at 02:36:30 and the
-				// configuration asks for 02:00. Import doesn't store the schedule, so the apply sends
-				// it, and the offset Fivetran answers with is no inconsistent result.
+				// configuration asks for 02:00. Import stores the schedule the API returns, and 02:00
+				// is the time Fivetran started from, so the import plans no change and sends nothing.
 				PreConfig: func() {
 					storedSchedule = map[string]interface{}{"schedule_type": "DAILY", "time_of_day": "02:36:30"}
 				},
@@ -207,18 +217,36 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 						to = fivetran_connection_v2.test
 						id = "connection_id"
 					}`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(name, plancheck.ResourceActionNoop),
+				}},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					func(s *terraform.State) error {
-						tfmock.AssertEqual(t, len(patchSchedules), 3)
-						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[2], "time_of_day", "02:00")
+						tfmock.AssertEqual(t, len(patchSchedules), 2)
 						return nil
 					},
-					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:00"),
+					resource.TestCheckResourceAttr(name, "schedule.schedule_type", "DAILY"),
+					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:36:30"),
 				),
 			},
 			{
 				Config:   connectionV2ScheduleTfConfig(schedule("02:00")),
 				PlanOnly: true,
+			},
+			{
+				// another hour is another requested time, so it is sent
+				Config: connectionV2ScheduleTfConfig(schedule("01:00")),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(name, plancheck.ResourceActionUpdate),
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchSchedules), 3)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[2], "time_of_day", "01:00")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "01:00"),
+				),
 			},
 		},
 	})
