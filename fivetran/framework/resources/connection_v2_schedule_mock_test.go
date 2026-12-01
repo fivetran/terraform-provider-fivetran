@@ -52,14 +52,25 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 	var patchSchedules []map[string]interface{}
 	var postHandler, deleteHandler *mock.Handler
 
-	// Fivetran keeps the requested hour and adds its own minutes.
-	withOffset := func(schedule map[string]interface{}) map[string]interface{} {
-		result := map[string]interface{}{}
-		for k, v := range schedule {
-			result[k] = v
+	// Fivetran keeps only the fields of the schedule type, and starts at its own offset within the
+	// requested hour.
+	offset := ":36:30"
+	applySchedule := func(schedule map[string]interface{}) map[string]interface{} {
+		fields := map[string][]string{
+			"INTERVAL": {"interval"},
+			"DAILY":    {"time_of_day"},
+			"WEEKLY":   {"time_of_day", "days_of_week"},
+			"CRON":     {"cron"},
+		}
+		scheduleType, _ := schedule["schedule_type"].(string)
+		result := map[string]interface{}{"schedule_type": scheduleType}
+		for _, field := range fields[scheduleType] {
+			if v, ok := schedule[field]; ok {
+				result[field] = v
+			}
 		}
 		if timeOfDay, ok := result["time_of_day"].(string); ok {
-			result["time_of_day"] = strings.SplitN(timeOfDay, ":", 2)[0] + ":36:30"
+			result["time_of_day"] = strings.SplitN(timeOfDay, ":", 2)[0] + offset
 		}
 		return result
 	}
@@ -88,6 +99,13 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 	}
 
 	const name = "fivetran_connection_v2.test"
+	weekly := func(timeOfDay, days string) string {
+		return `schedule = {
+				schedule_type = "WEEKLY"
+				time_of_day   = "` + timeOfDay + `"
+				days_of_week  = ` + days + `
+			}`
+	}
 	schedule := func(timeOfDay string) string {
 		return `schedule = {
 				schedule_type = "DAILY"
@@ -99,6 +117,7 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 		PreCheck: func() {
 			tfmock.MockClient().Reset()
 			patchSchedules = nil
+			offset = ":36:30"
 			// A new connection gets Fivetran's default schedule.
 			storedSchedule = map[string]interface{}{"schedule_type": "INTERVAL", "interval": 360}
 
@@ -124,7 +143,7 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 					body := tfmock.RequestBodyToJson(t, req)
 					if schedule, ok := body["schedule"].(map[string]interface{}); ok {
 						patchSchedules = append(patchSchedules, schedule)
-						storedSchedule = withOffset(schedule)
+						storedSchedule = applySchedule(schedule)
 					}
 					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
 				},
@@ -141,6 +160,12 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 			return nil
 		},
 		Steps: []resource.TestStep{
+			{
+				// without schedule_type there is nothing to send
+				Config:      connectionV2ScheduleTfConfig(`schedule = {}`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Missing Schedule Type`),
+			},
 			{
 				// The schedule object and the top-level schedule fields would both set the schedule.
 				Config: connectionV2ScheduleTfConfig(schedule("02:00") + `
@@ -209,9 +234,9 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 				// configuration asks for 02:00. Import stores the schedule the API returns, and 02:00
 				// is the time Fivetran started from, so the import plans no change and sends nothing.
 				PreConfig: func() {
-					storedSchedule = map[string]interface{}{"schedule_type": "DAILY", "time_of_day": "02:36:30"}
+					storedSchedule = map[string]interface{}{"schedule_type": "WEEKLY", "time_of_day": "02:36:30", "days_of_week": []interface{}{"MONDAY"}}
 				},
-				Config: connectionV2ScheduleTfConfig(schedule("02:00")) + `
+				Config: connectionV2ScheduleTfConfig(weekly("02:00", `["MONDAY"]`)) + `
 
 					import {
 						to = fivetran_connection_v2.test
@@ -225,28 +250,74 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 						tfmock.AssertEqual(t, len(patchSchedules), 2)
 						return nil
 					},
-					resource.TestCheckResourceAttr(name, "schedule.schedule_type", "DAILY"),
+					resource.TestCheckResourceAttr(name, "schedule.schedule_type", "WEEKLY"),
 					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:36:30"),
 				),
 			},
 			{
-				Config:   connectionV2ScheduleTfConfig(schedule("02:00")),
+				Config:   connectionV2ScheduleTfConfig(weekly("02:00", `["MONDAY"]`)),
 				PlanOnly: true,
 			},
 			{
-				// another hour is another requested time, so it is sent
+				// Only the days change after import. The configured 02:00 is sent, not the stored
+				// 02:36:30, and Fivetran answers with another start time in that hour.
+				PreConfig: func() { offset = ":41:00" },
+				Config:    connectionV2ScheduleTfConfig(weekly("02:00", `["MONDAY", "FRIDAY"]`)),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchSchedules), 3)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[2], "time_of_day", "02:00")
+						tfmock.AssertEqual(t, storedSchedule["time_of_day"], "02:41:00")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.days_of_week.#", "2"),
+				),
+			},
+			{
+				Config:   connectionV2ScheduleTfConfig(weekly("02:00", `["MONDAY", "FRIDAY"]`)),
+				PlanOnly: true,
+			},
+			{
+				// Another schedule type: the stored days no longer apply, so they aren't sent.
 				Config: connectionV2ScheduleTfConfig(schedule("01:00")),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(name, plancheck.ResourceActionUpdate),
 				}},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					func(s *terraform.State) error {
-						tfmock.AssertEqual(t, len(patchSchedules), 3)
-						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[2], "time_of_day", "01:00")
+						tfmock.AssertEqual(t, len(patchSchedules), 4)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[3], "time_of_day", "01:00")
+						tfmock.AssertKeyDoesNotExist(t, patchSchedules[3], "days_of_week")
 						return nil
 					},
 					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "01:00"),
+					resource.TestCheckNoResourceAttr(name, "schedule.days_of_week"),
 				),
+			},
+			{
+				// From DAILY to CRON without time_of_day: the stored time isn't sent and the API
+				// returns none.
+				Config: connectionV2ScheduleTfConfig(`schedule = {
+				schedule_type = "CRON"
+				cron          = "0 3 * * *"
+			}`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchSchedules), 5)
+						tfmock.AssertKeyExistsAndHasValue(t, patchSchedules[4], "cron", "0 3 * * *")
+						tfmock.AssertKeyDoesNotExist(t, patchSchedules[4], "time_of_day")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule.schedule_type", "CRON"),
+					resource.TestCheckNoResourceAttr(name, "schedule.time_of_day"),
+				),
+			},
+			{
+				Config: connectionV2ScheduleTfConfig(`schedule = {
+				schedule_type = "CRON"
+				cron          = "0 3 * * *"
+			}`),
+				PlanOnly: true,
 			},
 		},
 	})

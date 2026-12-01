@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - `fivetran_connection_v2`: `schedule` can no longer be set together with the top-level `sync_frequency` or `daily_sync_time`. Now that `schedule` is sent to the API, both would set the schedule in the same update. Set the schedule in `schedule` only.
+- `fivetran_connection_v2`: `schedule.schedule_type` is now required when `schedule` is set.
 
 ### Fixed
 - `fivetran_connection_v2`: after `terraform import`, an immutable `config` or `auth` field that the API doesn't return no longer plans a replacement of the connection. The main case is `schema_prefix`, which the API returns as the connection's top-level schema instead of in `config`. A configured `schema_prefix` is compared with the imported schema; for single-table connectors, whose schema is `schema.table`, `schema` is compared with the part before the dot and `table` or `table_group_name` with the part after it. A different value still plans a replacement. Any other immutable field missing from the imported state, including one inside an object or list such as an `auth` field (the API never returns `auth`), shows a warning, because Terraform can't check its value. Top-level immutable fields are never sent to the API; a nested one is sent with its parent object. The first apply after import stores the configured values in state, and later plans compare them as usual.

@@ -15,6 +15,7 @@ import (
 	fivetranSchema "github.com/fivetran/terraform-provider-fivetran/fivetran/framework/core/schema"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -174,7 +175,7 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 	// The create request can't carry the schedule object, so a configured schedule is sent in an
 	// update right after it.
 	var scheduleErr error
-	if schedule := connectionV2ScheduleRequest(schedulePlan); schedule != nil {
+	if schedule := connectionV2ScheduleRequest(schedulePlan, types.StringNull()); schedule != nil {
 		scheduleResponse, err := r.GetClient().NewConnectionUpdate().
 			ConnectionID(response.Data.ID).
 			RunSetupTests(false).
@@ -335,6 +336,19 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	destinationSchemaNamesPlan := plan.DestinationSchemaNames
 	destinationConfigurationPlan := plan.DestinationConfiguration
 	schedulePlan := plan.Schedule
+	// The plan can hold the stored time_of_day instead of the configured one (see
+	// timeOfDayOffsetPlanModifier); the configured one is what is sent.
+	configuredTimeOfDay := types.StringNull()
+	var configuredSchedule types.Object
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("schedule"), &configuredSchedule)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !configuredSchedule.IsNull() && !configuredSchedule.IsUnknown() {
+		if timeOfDay, ok := configuredSchedule.Attributes()["time_of_day"].(types.String); ok {
+			configuredTimeOfDay = timeOfDay
+		}
+	}
 
 	runSetupTestsChanged := !plan.RunSetupTests.Equal(state.RunSetupTests)
 	trustCertificatesChanged := !plan.TrustCertificates.Equal(state.TrustCertificates)
@@ -392,7 +406,7 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 		if len(authPatch) > 0 {
 			svc.AuthCustom(&authPatch)
 		}
-		r.applyUpdateRootFields(svc, plan, state)
+		r.applyUpdateRootFields(svc, plan, state, configuredTimeOfDay)
 
 		response, updateErr = svc.DoCustomWithUserAgentSuffix(ctx, connectionV2UserAgentSuffix)
 		if updateErr != nil {
@@ -426,7 +440,7 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	plan.ConnectCardConfig = preserveObject(plan.ConnectCardConfig, connectCardConfigPlan)
 	plan.DestinationSchemaNames = preserveString(plan.DestinationSchemaNames, destinationSchemaNamesPlan)
 	plan.DestinationConfiguration = preserveObject(plan.DestinationConfiguration, destinationConfigurationPlan)
-	plan.Schedule = preserveObject(plan.Schedule, schedulePlan)
+	plan.Schedule = preserveObject(keepPlannedTimeOfDay(plan.Schedule, schedulePlan, configuredTimeOfDay), schedulePlan)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	resp.Diagnostics.Append(updateImportedConfigFields(ctx, req, resp)...)
@@ -550,14 +564,14 @@ func (r *connectionV2) hasRootFieldChanges(plan, state model.ConnectionV2Resourc
 		{plan.DataDelaySensitivity, state.DataDelaySensitivity},
 		{plan.DataDelayThreshold, state.DataDelayThreshold},
 		{plan.DataChecks, state.DataChecks},
-		{plan.Schedule, state.Schedule},
 	}
 	for _, f := range fields {
 		if fieldChanged(f.plan, f.state) {
 			return true
 		}
 	}
-	return false
+	// A schedule counts only when it has a value to send, as applyUpdateRootFields sends it.
+	return fieldChanged(plan.Schedule, state.Schedule) && connectionV2ScheduleRequest(plan.Schedule, types.StringNull()) != nil
 }
 
 // fieldChanged reports whether plan sets a known, non-null value that differs
@@ -566,7 +580,7 @@ func fieldChanged(plan, state attr.Value) bool {
 	return !plan.IsNull() && !plan.IsUnknown() && !plan.Equal(state)
 }
 
-func (r *connectionV2) applyUpdateRootFields(svc *connections.ConnectionUpdateService, plan, state model.ConnectionV2ResourceModel) {
+func (r *connectionV2) applyUpdateRootFields(svc *connections.ConnectionUpdateService, plan, state model.ConnectionV2ResourceModel, configuredTimeOfDay types.String) {
 	if !plan.SyncFrequency.Equal(state.SyncFrequency) && !plan.SyncFrequency.IsNull() && !plan.SyncFrequency.IsUnknown() {
 		value := int(plan.SyncFrequency.ValueInt64())
 		svc.SyncFrequency(&value)
@@ -578,7 +592,7 @@ func (r *connectionV2) applyUpdateRootFields(svc *connections.ConnectionUpdateSe
 		svc.DailySyncTime(plan.DailySyncTime.ValueString())
 	}
 	if fieldChanged(plan.Schedule, state.Schedule) {
-		if schedule := connectionV2ScheduleRequest(plan.Schedule); schedule != nil {
+		if schedule := connectionV2ScheduleRequest(plan.Schedule, configuredTimeOfDay); schedule != nil {
 			svc.Schedule(schedule)
 		}
 	}
@@ -651,8 +665,9 @@ func preserveObject(value, fallback types.Object) types.Object {
 }
 
 // connectionV2ScheduleRequest returns the schedule to send, with the known values of a configured
-// schedule object, or nil when there is none.
-func connectionV2ScheduleRequest(value types.Object) *connections.ConnectorSchedule {
+// schedule object, or nil when there is none. A known configuredTimeOfDay is sent instead of the
+// planned time_of_day, which can be the stored actual start time (see timeOfDayOffsetPlanModifier).
+func connectionV2ScheduleRequest(value types.Object, configuredTimeOfDay types.String) *connections.ConnectorSchedule {
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
@@ -669,6 +684,10 @@ func connectionV2ScheduleRequest(value types.Object) *connections.ConnectorSched
 	}
 	schedule.ScheduleType = knownString("schedule_type")
 	schedule.TimeOfDay = knownString("time_of_day")
+	if schedule.TimeOfDay != nil && !configuredTimeOfDay.IsNull() && !configuredTimeOfDay.IsUnknown() {
+		configured := configuredTimeOfDay.ValueString()
+		schedule.TimeOfDay = &configured
+	}
 	schedule.Cron = knownString("cron")
 	if v, ok := attrs["interval"].(types.Int64); ok && !v.IsNull() && !v.IsUnknown() {
 		interval := int(v.ValueInt64())
@@ -687,6 +706,34 @@ func connectionV2ScheduleRequest(value types.Object) *connections.ConnectorSched
 		return nil
 	}
 	return schedule
+}
+
+// keepPlannedTimeOfDay returns the schedule read after an update with the planned time_of_day
+// when the API returned the actual start time of the configured one. The plan can hold a stored
+// start time (02:36:30) while 02:00 is configured and sent; Fivetran can answer with another
+// start time in that hour (02:41:00), which is the same schedule.
+func keepPlannedTimeOfDay(read, planned types.Object, configuredTimeOfDay types.String) types.Object {
+	if read.IsNull() || read.IsUnknown() || planned.IsNull() || planned.IsUnknown() || configuredTimeOfDay.IsNull() || configuredTimeOfDay.IsUnknown() {
+		return read
+	}
+	readTime, ok := read.Attributes()["time_of_day"].(types.String)
+	if !ok || readTime.IsNull() || readTime.IsUnknown() {
+		return read
+	}
+	plannedTime, ok := planned.Attributes()["time_of_day"].(types.String)
+	if !ok || plannedTime.IsNull() || plannedTime.IsUnknown() || plannedTime.Equal(readTime) {
+		return read
+	}
+	if !core.TimeOfDayWithinOffset(configuredTimeOfDay.ValueString(), readTime.ValueString()) {
+		return read
+	}
+	attrs := read.Attributes()
+	values := make(map[string]attr.Value, len(attrs))
+	for k, v := range attrs {
+		values[k] = v
+	}
+	values["time_of_day"] = plannedTime
+	return types.ObjectValueMust(read.AttributeTypes(context.Background()), values)
 }
 
 func connectionV2ConnectCardConfigRequest(value types.Object) *connections.ConnectCardConfig {

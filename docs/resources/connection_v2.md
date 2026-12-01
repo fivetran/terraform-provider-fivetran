@@ -187,7 +187,7 @@ Optional:
 - `cron` (String) The cron expression for scheduled syncs (used when schedule_type is CRON).
 - `days_of_week` (Set of String) The days of the week for scheduled syncs (used when schedule_type is WEEKLY).
 - `interval` (Number) The interval in minutes between syncs (used when schedule_type is INTERVAL).
-- `schedule_type` (String) The schedule type. Supported values: INTERVAL, DAILY, WEEKLY, MONTHLY, CRON.
+- `schedule_type` (String) The schedule type. Supported values: INTERVAL, DAILY, WEEKLY, MONTHLY, CRON. Required when `schedule` is set.
 - `time_of_day` (String) The time of day for scheduled syncs (format: HH:MM). Fivetran starts the sync up to 60 minutes after this time and returns that actual start time; Terraform keeps the configured value in state as long as the returned time is within that hour.
 
 
