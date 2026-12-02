@@ -354,9 +354,19 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	nothingToSend := !triggerFieldSet && !hasOtherChanges &&
 		(!reflect.DeepEqual(planConfig, stateConfig) || !reflect.DeepEqual(planAuth, stateAuth) || configSecretsVersionChanged || authSecretsVersionChanged)
 
+	// Import stores run_setup_tests/trust_certificates/trust_fingerprints as false, because the API
+	// doesn't return them. Configuring them on an imported connection only records them: on the
+	// first update after import, when nothing else changes, setup tests don't run.
+	imported, diags := isConnectionV2Imported(ctx, req.Private)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	onlyTriggerFieldsSetAfterImport := imported && onlyTriggerFieldsChanged
+
 	var response connections.DetailsWithCustomConfigResponse
 	var updateErr error
-	if nothingToSend {
+	if nothingToSend || onlyTriggerFieldsSetAfterImport {
 		// Neither a PATCH (the API rejects one without update parameters) nor setup tests are
 		// needed, so only re-read the connection below and store the planned values.
 	} else if onlyTriggerFieldsChanged {
