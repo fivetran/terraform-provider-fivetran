@@ -1,0 +1,40 @@
+templates/resources/connection_v2_pause_state.md.tmpl
+  s_e871781cab7e63::t_365de78cff597f 13-17
+  s_e871781cab7e63::t_9d398c380807a2 18
+templates/resources/connection_v2.md.tmpl
+  s_e871781cab7e63::t_365de78cff597f 11-12,36-54
+  s_e871781cab7e63::t_c47835fac288ef 55-57
+templates/resources/destination_v2.md.tmpl
+  s_e871781cab7e63::t_365de78cff597f 17
+docs/data-sources/connectors_metadata.md
+  s_e871781cab7e63::t_6cc9e899689f2f 9-10
+templates/resources/external_logging_v2.md.tmpl
+  s_e871781cab7e63::t_9d398c380807a2 11
+docs/resources/connection_v2.md
+  s_e871781cab7e63::t_6cc9e899689f2f 11-12,36-54
+  s_e871781cab7e63::t_f73e958f28947f 55-57
+templates/data-sources/connectors_metadata.md.tmpl
+  s_e871781cab7e63::t_9d398c380807a2 9-10
+docs/resources/external_logging_v2.md
+  s_e871781cab7e63::t_6cc9e899689f2f 11
+docs/resources/destination_v2.md
+  s_e871781cab7e63::t_6cc9e899689f2f 17
+docs/resources/connection_v2_pause_state.md
+  s_e871781cab7e63::t_6cc9e899689f2f 13-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "98f1f313c5449eb2669a3cd01dce3a7a48ea8495",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
