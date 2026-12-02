@@ -75,9 +75,12 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 		return
 	}
 
-	validateDynamicObject(configMap, &meta.Config, path.Root("config"), &resp.Diagnostics)
+	// Allowed values in config and auth are checked in ModifyPlan (validateDynamicEnums), where an
+	// unchanged value can be told apart from a new one. The secrets attributes are write-only and
+	// have no prior value, so they are checked here.
+	validateDynamicObjectWithoutEnums(configMap, &meta.Config, path.Root("config"), &resp.Diagnostics)
 	validateDynamicObject(secretsMap, &meta.Config, configSecretsPath, &resp.Diagnostics)
-	validateDynamicObject(authMap, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
+	validateDynamicObjectWithoutEnums(authMap, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
 	validateDynamicObject(authSecretsMap, &meta.Auth, authSecretsPath, &resp.Diagnostics)
 }
 
@@ -97,7 +100,19 @@ func validateDailySyncTime(data model.ConnectionV2ResourceModel, diags *diag.Dia
 	}
 }
 
+// validateDynamicObject checks values against metadata: known fields, types, nullability and
+// allowed values.
 func validateDynamicObject(values map[string]interface{}, slot *metadata.Property, root path.Path, diags *diag.Diagnostics) {
+	validateDynamicObjectFields(values, slot, root, true, diags)
+}
+
+// validateDynamicObjectWithoutEnums is validateDynamicObject without the allowed-values check, for
+// values whose allowed values validateDynamicEnums checks at plan time.
+func validateDynamicObjectWithoutEnums(values map[string]interface{}, slot *metadata.Property, root path.Path, diags *diag.Diagnostics) {
+	validateDynamicObjectFields(values, slot, root, false, diags)
+}
+
+func validateDynamicObjectFields(values map[string]interface{}, slot *metadata.Property, root path.Path, checkEnums bool, diags *diag.Diagnostics) {
 	if values == nil {
 		return
 	}
@@ -136,11 +151,11 @@ func validateDynamicObject(values map[string]interface{}, slot *metadata.Propert
 			)
 		}
 
-		validateDynamicValue(value, prop, fieldPath, diags)
+		validateDynamicValue(value, prop, fieldPath, checkEnums, diags)
 	}
 }
 
-func validateDynamicValue(value interface{}, prop *metadata.Property, valuePath path.Path, diags *diag.Diagnostics) {
+func validateDynamicValue(value interface{}, prop *metadata.Property, valuePath path.Path, checkEnums bool, diags *diag.Diagnostics) {
 	if prop == nil {
 		return
 	}
@@ -163,7 +178,7 @@ func validateDynamicValue(value interface{}, prop *metadata.Property, valuePath 
 
 	switch prop.Type {
 	case "string":
-		validateStringValue(value, prop, valuePath, diags)
+		validateStringValue(value, prop, valuePath, checkEnums, diags)
 	case "integer":
 		if !isIntegerValue(value) {
 			addTypeError(valuePath, prop.Type, value, diags)
@@ -186,7 +201,7 @@ func validateDynamicValue(value interface{}, prop *metadata.Property, valuePath 
 			return
 		}
 		for i, item := range items {
-			validateDynamicValue(item, prop.Items, valuePath.AtListIndex(i), diags)
+			validateDynamicValue(item, prop.Items, valuePath.AtListIndex(i), checkEnums, diags)
 		}
 	case "object":
 		nested, ok := value.(map[string]interface{})
@@ -194,7 +209,7 @@ func validateDynamicValue(value interface{}, prop *metadata.Property, valuePath 
 			addTypeError(valuePath, prop.Type, value, diags)
 			return
 		}
-		validateDynamicObject(nested, prop, valuePath, diags)
+		validateDynamicObjectFields(nested, prop, valuePath, checkEnums, diags)
 	case "":
 		return
 	default:
@@ -216,31 +231,122 @@ func (r *connectionV2) dynamicValidationMaps(ctx context.Context, data model.Con
 	return configMap, authMap
 }
 
-func validateStringValue(value interface{}, prop *metadata.Property, valuePath path.Path, diags *diag.Diagnostics) {
+func validateStringValue(value interface{}, prop *metadata.Property, valuePath path.Path, checkEnums bool, diags *diag.Diagnostics) {
 	stringValue, ok := value.(string)
 	if !ok {
 		addTypeError(valuePath, prop.Type, value, diags)
 		return
 	}
-	if len(prop.Enum) == 0 {
+	if !checkEnums || isAllowedEnumValue(stringValue, prop) {
 		return
-	}
-	for _, allowed := range prop.Enum {
-		if stringValue == allowed {
-			return
-		}
-	}
-	// Sensitive attributes do not redact text explicitly included in diagnostics.
-	// Inspect the root step so nested objects and array items inherit this protection.
-	detail := fmt.Sprintf("Value is not allowed. Allowed values: %s.", strings.Join(prop.Enum, ", "))
-	if !isConnectionV2SecretsPath(valuePath) {
-		detail = fmt.Sprintf("Value %q is not allowed. Allowed values: %s.", stringValue, strings.Join(prop.Enum, ", "))
 	}
 	diags.AddAttributeError(
 		valuePath,
 		"Invalid Dynamic Field Value",
-		detail,
+		enumValueDetail(stringValue, prop, valuePath)+".",
 	)
+}
+
+func isAllowedEnumValue(value string, prop *metadata.Property) bool {
+	if len(prop.Enum) == 0 {
+		return true
+	}
+	for _, allowed := range prop.Enum {
+		if value == allowed {
+			return true
+		}
+	}
+	return false
+}
+
+// enumValueDetail describes a value that isn't allowed, without a trailing period.
+func enumValueDetail(value string, prop *metadata.Property, valuePath path.Path) string {
+	// Sensitive attributes do not redact text explicitly included in diagnostics.
+	// Inspect the root step so nested objects and array items inherit this protection.
+	if isConnectionV2SecretsPath(valuePath) {
+		return fmt.Sprintf("Value is not allowed. Allowed values: %s", strings.Join(prop.Enum, ", "))
+	}
+	return fmt.Sprintf("Value %q is not allowed. Allowed values: %s", value, strings.Join(prop.Enum, ", "))
+}
+
+// validateDynamicEnums checks the planned values against the allowed values in metadata. A value
+// that isn't allowed is an error when it is new or changed. When it equals the prior value it is
+// only a warning: live connections can hold values that metadata no longer lists, such as
+// update_method = TELEPORT, and with ignore_changes the plan holds the prior values, so an error
+// would fail every plan for a value Terraform doesn't send. stateValues holds only the prior values
+// that won't be sent: it is nil on create and on replacement, and the caller leaves out the fields
+// an update sends (see withoutPatchedFields), so a legacy value resent with a changed sibling or
+// list item is an error too.
+func validateDynamicEnums(planValues, stateValues map[string]interface{}, slot *metadata.Property, root path.Path, diags *diag.Diagnostics) {
+	if slot == nil {
+		return
+	}
+	for name, value := range planValues {
+		prop := core.SlotProp(slot, name)
+		if prop == nil {
+			continue
+		}
+		stateValue, inState := stateValues[name]
+		validateDynamicEnumValue(value, stateValue, inState, prop, root.AtName(name), diags)
+	}
+}
+
+func validateDynamicEnumValue(value, stateValue interface{}, inState bool, prop *metadata.Property, valuePath path.Path, diags *diag.Diagnostics) {
+	if value == nil || core.IsDynamicUnknownValue(value) {
+		return
+	}
+	switch v := value.(type) {
+	case string:
+		if prop.Type != "string" || isAllowedEnumValue(v, prop) {
+			return
+		}
+		if stateString, ok := stateValue.(string); inState && ok && stateString == v {
+			diags.AddAttributeWarning(
+				valuePath,
+				"Dynamic Field Value Not Allowed",
+				enumValueDetail(v, prop, valuePath)+". The value is unchanged, so Terraform keeps it, but setting it on a new connection or changing it to another value that isn't allowed fails.",
+			)
+			return
+		}
+		diags.AddAttributeError(
+			valuePath,
+			"Invalid Dynamic Field Value",
+			enumValueDetail(v, prop, valuePath)+".",
+		)
+	case map[string]interface{}:
+		if prop.Type != "object" {
+			return
+		}
+		stateNested, _ := stateValue.(map[string]interface{})
+		validateDynamicEnums(v, stateNested, prop, valuePath, diags)
+	case []interface{}:
+		if prop.Type != "array" || prop.Items == nil {
+			return
+		}
+		stateItems, _ := stateValue.([]interface{})
+		for i, item := range v {
+			itemState, itemInState := enumStateItem(item, stateItems, i)
+			validateDynamicEnumValue(item, itemState, itemInState, prop.Items, valuePath.AtListIndex(i), diags)
+		}
+	}
+}
+
+// enumStateItem returns the prior value to compare item i of a list with. A string is unchanged
+// when the prior list holds it anywhere, because set-typed lists can be reordered; any other item
+// is compared with the prior item at the same index.
+func enumStateItem(item interface{}, stateItems []interface{}, i int) (interface{}, bool) {
+	if s, ok := item.(string); ok {
+		for _, stateItem := range stateItems {
+			if stateItem == s {
+				return s, true
+			}
+		}
+		return nil, false
+	}
+	if i < len(stateItems) {
+		return stateItems[i], true
+	}
+	return nil, false
 }
 
 func addTypeError(valuePath path.Path, expected string, value interface{}, diags *diag.Diagnostics) {

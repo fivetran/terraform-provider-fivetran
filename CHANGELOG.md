@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `fivetran_connection_v2`: `terraform import` now stores the connection's `schedule`, so a configuration with the same schedule plans no change. A configured `time_of_day` such as `02:00` matches an imported start time in the same hour, such as `02:36:30`.
 - `fivetran_connection_v2`: on the first apply after `terraform import`, setting `run_setup_tests`, `trust_certificates` or `trust_fingerprints` no longer runs setup tests when nothing else changes. Import stores them as `false`, because the API doesn't return them, so the apply only records the configured values. Later changes run setup tests as before.
 - `fivetran_connection_v2`: an update no longer shows `name`, `connected_by`, `created_at` and `service_version` as `(known after apply)`. No update changes them, so the plan keeps their current values.
+- `fivetran_connection_v2`: a `config` or `auth` value that metadata doesn't list as allowed, such as a legacy `update_method = "TELEPORT"` on a live connection, no longer fails every plan when it is unchanged from state. The plan shows a warning instead. Allowed values are now checked at plan time instead of during validation, so they also respect `ignore_changes`. A new or changed value that isn't allowed is still an error, and so is any such value on a new connection or in `config_secrets` and `auth_secrets`.
 
 ## [v1.9.57](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.56...v1.9.57) - 2026-11-25
 

@@ -132,6 +132,17 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		}
 	}
 
+	// On create and on replacement every value is new, so no prior value is compared. On update, a
+	// field the PATCH sends is sent whole (a changed object or list includes its unchanged values),
+	// so all of it is checked as new; only the fields left out of the PATCH keep their prior values.
+	var enumStateConfig, enumStateAuth map[string]interface{}
+	if !isCreate && !isRootReplacement {
+		enumStateConfig = withoutPatchedFields(stateConfig, core.PrepareConfigPatchDynamicWithService(planConfig, stateConfig, &meta.Config, plan.Service.ValueString()))
+		enumStateAuth = withoutPatchedFields(stateAuth, core.PrepareConfigPatchDynamicWithService(planAuth, stateAuth, &meta.Auth, plan.Service.ValueString()))
+	}
+	validateDynamicEnums(planConfig, enumStateConfig, &meta.Config, path.Root("config"), &resp.Diagnostics)
+	validateDynamicEnums(planAuth, enumStateAuth, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
+
 	if isCreate {
 		validateRequired()
 		return
@@ -182,6 +193,18 @@ func connectionV2ScheduleKeptFromState(ctx context.Context, req resource.ModifyP
 		return false
 	}
 	return !stored.IsNull() && planned.Equal(stored) && !configured.Equal(stored)
+}
+
+// withoutPatchedFields returns stateValues without the fields patch sends. stateValues is never
+// modified.
+func withoutPatchedFields(stateValues, patch map[string]interface{}) map[string]interface{} {
+	result := make(map[string]interface{}, len(stateValues))
+	for k, v := range stateValues {
+		if _, sent := patch[k]; !sent {
+			result[k] = v
+		}
+	}
+	return result
 }
 
 // appendMovedSecretsRequiresReplace plans a replacement when an immutable field moved from config

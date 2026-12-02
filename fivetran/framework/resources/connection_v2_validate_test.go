@@ -252,7 +252,7 @@ func TestValidateDynamicValueTypes(t *testing.T) {
 			t.Parallel()
 
 			var diags diag.Diagnostics
-			validateDynamicValue(tt.value, tt.prop, path.Root("config").AtName("field"), &diags)
+			validateDynamicValue(tt.value, tt.prop, path.Root("config").AtName("field"), true, &diags)
 			assertErrorCount(t, diags, tt.wantErrors)
 			assertWarningCount(t, diags, 0)
 		})
@@ -323,7 +323,7 @@ func TestValidateDynamicValueCollections(t *testing.T) {
 			t.Parallel()
 
 			var diags diag.Diagnostics
-			validateDynamicValue(tt.value, tt.prop, path.Root("config").AtName("field"), &diags)
+			validateDynamicValue(tt.value, tt.prop, path.Root("config").AtName("field"), true, &diags)
 			assertErrorCount(t, diags, tt.wantErrors)
 			assertWarningCount(t, diags, 0)
 		})
@@ -611,7 +611,7 @@ func TestConnectionV2ValidateConfigReportsMetadataValidationErrors(t *testing.T)
 
 	r := configuredConnectionV2ForValidation(t, false, cache)
 	req := connectionV2ValidateConfigRequest(t, "google_ads",
-		map[string]interface{}{"dog": "good_boy", "sync_mode": "Nope"},
+		map[string]interface{}{"dog": "good_boy", "sync_mode": true},
 		nil,
 	)
 
@@ -620,6 +620,15 @@ func TestConnectionV2ValidateConfigReportsMetadataValidationErrors(t *testing.T)
 
 	if resp.Diagnostics.ErrorsCount() != 2 {
 		t.Fatalf("errors = %d, want 2: %v", resp.Diagnostics.ErrorsCount(), resp.Diagnostics)
+	}
+
+	// Allowed values are checked in ModifyPlan, where an unchanged value can be told apart from a
+	// new one (validateDynamicEnums).
+	req = connectionV2ValidateConfigRequest(t, "google_ads", map[string]interface{}{"sync_mode": "Nope"}, nil)
+	resp = resource.ValidateConfigResponse{}
+	r.ValidateConfig(ctx, req, &resp)
+	if resp.Diagnostics.ErrorsCount() != 0 {
+		t.Fatalf("errors = %d, want 0: %v", resp.Diagnostics.ErrorsCount(), resp.Diagnostics)
 	}
 }
 
