@@ -8,7 +8,7 @@ page_title: "Resource: fivetran_external_logging_v2"
 
 Manages an external logging service: the one of a destination (group) when `group_id` is set, or the account-level one when it isn't. A destination, and the account, can each have at most one log service. Both levels accept the same services and `config` fields.
 
-`config` is a dynamic, service-specific object. When the Fivetran log service metadata API (`/metadata/log-service-types/{service}`) describes the log service, the accepted fields, types, enum values and required/readonly/immutable rules are validated at plan time. Otherwise the configuration is passed to the API as is, and the API validates it.
+`config` is a dynamic, service-specific object. When the Fivetran log service metadata API (`/metadata/log-service-types/{service}`) describes the log service, the accepted fields, types, enum values and required/readonly/immutable rules are validated at plan time. Otherwise the configuration is passed to the API as is, and the API validates it. The metadata request doesn't need account-level read permission.
 
 ## Example Usage
 
