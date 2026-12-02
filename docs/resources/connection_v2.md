@@ -8,6 +8,8 @@ page_title: "Resource: fivetran_connection_v2"
 
 Manages a Fivetran connection. Unlike `fivetran_connector`/`fivetran_connection`, `config` and `auth` are provided as dynamic, service-specific objects: their accepted fields, types, and required/readonly/immutable rules are resolved from connector metadata at plan time rather than from a fixed schema. This means the same resource works across services (e.g. `s3`, `postgres`, `fivetran_log`) without a per-service Terraform schema.
 
+Plan-time checks fetch the connector metadata (`GET /v1/metadata/connector-types/{service}`). This request doesn't need account-level read permission, so an API key scoped to a group or a connection can plan the resource. If the request fails, the plan fails; set the provider `skip_plan_time_validation = true` only to bypass these checks temporarily.
+
 For detailed information about the required `config` and `auth` fields for each service type, see the [Fivetran API documentation](https://registry.terraform.io/providers/fivetran/fivetran/latest/docs/resources/connection_v2).
 
 Pause state is managed separately via `fivetran_connection_v2_pause_state`; this resource does not expose a `paused` attribute. **New connections are always created paused.** To start syncing, add a linked `fivetran_connection_v2_pause_state` resource with `paused = false`.
@@ -28,6 +30,28 @@ resource "fivetran_connection_v2" "connection" {
 resource "fivetran_connection_v2_pause_state" "pause_state" {
     connection_id = fivetran_connection_v2.connection.id
     paused        = false
+}
+```
+
+## Fields that force replacement
+
+Changing any of these fields replaces the connection: Terraform deletes it in Fivetran and creates a new one. The new connection is created paused, has a new ID, and syncs its data again from the start.
+
+- `group_id`. To move a connection to another destination, Terraform replaces it.
+- `service`.
+- `destination_schema_names`.
+- `connect_card_config.redirect_uri`, `connect_card_config.hide_setup_guide` and `connect_card_config.all_fields`.
+- `config` and `auth` fields that connector metadata marks as immutable, such as `schema_prefix` for database connectors. The plan names each such field.
+
+After `terraform import`, check the first plan before you apply it. A value that differs from the imported one, for example a `group_id` from another environment, plans a replacement. To stop Terraform from deleting connections by mistake while you migrate, set `prevent_destroy`; a plan that would replace the connection then fails instead:
+
+```hcl
+resource "fivetran_connection_v2" "connection" {
+    # ...
+
+    lifecycle {
+        prevent_destroy = true
+    }
 }
 ```
 

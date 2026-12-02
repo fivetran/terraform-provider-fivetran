@@ -14,7 +14,7 @@ Plan-time checks:
 - Changing an immutable `config` field plans a replacement of the destination.
 - `region`, `networking_method`, `hybrid_deployment_agent_id`, and `private_link_id` produce a warning when the destination type doesn't list them as supported. The API applies account-level rules (for example allowed regions or the PrivateLink permission) at apply time.
 
-Set the provider `skip_plan_time_validation = true` only if metadata can't be fetched and you need to bypass these checks temporarily.
+The metadata request doesn't need account-level read permission, so an API key scoped to a group can manage the resource. Set the provider `skip_plan_time_validation = true` only if metadata can't be fetched and you need to bypass these checks temporarily.
 
 ## Example Usage
 
