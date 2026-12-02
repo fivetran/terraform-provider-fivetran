@@ -1,13 +1,21 @@
 package schema
 
 import (
+	"context"
+	"fmt"
+
+	"github.com/fivetran/terraform-provider-fivetran/fivetran/framework/core"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	resourceSchema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -98,7 +106,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"sync_frequency": resourceSchema.Int64Attribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "The connection sync frequency in minutes.",
+			Description: "The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.Int64{
 				int64planmodifier.UseStateForUnknown(),
 			},
@@ -122,7 +130,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"daily_sync_time": resourceSchema.StringAttribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "Sync start time. Only used when `sync_frequency` is `1440`.",
+			Description: "Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.UseStateForUnknown(),
 			},
@@ -308,12 +316,19 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 	return resourceSchema.SingleNestedAttribute{
 		Optional:    true,
 		Computed:    true,
-		Description: "The connection schedule configuration.",
+		Description: "The connection schedule configuration. This is the recommended way to set the schedule. It can't be set together with `sync_frequency` or `daily_sync_time`, because both would set the schedule in the same update.",
+		Validators: []validator.Object{
+			objectvalidator.ConflictsWith(path.MatchRoot("sync_frequency"), path.MatchRoot("daily_sync_time")),
+			scheduleTypeRequiredValidator{},
+		},
 		Attributes: map[string]resourceSchema.Attribute{
 			"schedule_type": resourceSchema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The schedule type. Supported values: INTERVAL, DAILY, WEEKLY, MONTHLY, CRON.",
+				Description: "The schedule type. Supported values: `INTERVAL`, `TIME_OF_DAY`, `CRON`, `MANUAL`. Required when `schedule` is set.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("INTERVAL", "TIME_OF_DAY", "CRON", "MANUAL"),
+				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -321,33 +336,152 @@ func connectionV2ScheduleAttribute() resourceSchema.SingleNestedAttribute {
 			"interval": resourceSchema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The interval in minutes between syncs (used when schedule_type is INTERVAL).",
+				Description: "The interval in minutes between syncs. Required when `schedule_type` is `INTERVAL`.",
 				PlanModifiers: []planmodifier.Int64{
-					int64planmodifier.UseStateForUnknown(),
+					scheduleFieldUseStateForUnknown{},
 				},
 			},
 			"time_of_day": resourceSchema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The time of day for scheduled syncs (format: HH:MM).",
+				Description: "The time of day to start syncs, in whole hours from `00:00` to `23:00`. Required when `schedule_type` is `TIME_OF_DAY`. Fivetran starts the sync at an offset of up to 60 minutes within this hour and returns that actual start time; Terraform treats a start time within the configured hour as the configured time.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
+						"12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"),
+				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					scheduleFieldUseStateForUnknown{},
+					timeOfDayOffsetPlanModifier{},
 				},
 			},
 			"days_of_week": resourceSchema.SetAttribute{
 				ElementType: types.StringType,
 				Optional:    true,
 				Computed:    true,
-				Description: "The days of the week for scheduled syncs (used when schedule_type is WEEKLY).",
+				Description: "The days of the week to run syncs, with `schedule_type` `INTERVAL` or `TIME_OF_DAY`. Supported values: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY`. It can't be empty: to sync every day, list all seven days.",
+				Validators: []validator.Set{
+					setvalidator.SizeAtLeast(1),
+					setvalidator.ValueStringsAre(stringvalidator.OneOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")),
+				},
+				PlanModifiers: []planmodifier.Set{
+					scheduleFieldUseStateForUnknown{},
+				},
 			},
 			"cron": resourceSchema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The cron expression for scheduled syncs (used when schedule_type is CRON).",
+				Description: "The cron expression for the sync schedule. Required when `schedule_type` is `CRON`.",
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					scheduleFieldUseStateForUnknown{},
 				},
 			},
 		},
 	}
+}
+
+// timeOfDayOffsetPlanModifier plans the stored schedule time_of_day when the configured time is the
+// one Fivetran started it from (see core.TimeOfDayWithinOffset). Fivetran stores the actual sync
+// start time, within the requested hour, and import stores what it returns: 02:36:30 for a
+// configured 02:00. That is the same schedule, so the plan keeps the stored value instead of an
+// update.
+type timeOfDayOffsetPlanModifier struct{}
+
+func (timeOfDayOffsetPlanModifier) Description(context.Context) string {
+	return "Keeps the stored time when it is in the configured hour."
+}
+
+func (m timeOfDayOffsetPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (timeOfDayOffsetPlanModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.StateValue.IsNull() || req.StateValue.IsUnknown() || req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if req.ConfigValue.Equal(req.StateValue) {
+		return
+	}
+	if core.TimeOfDayWithinOffset(req.ConfigValue.ValueString(), req.StateValue.ValueString()) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+// scheduleFieldUseStateForUnknown is UseStateForUnknown for a schedule field that applies to some
+// schedule types only (interval, time_of_day, days_of_week, cron). The stored value is kept only
+// while schedule_type stays the same: after a change, for example from TIME_OF_DAY to CRON, a stored
+// time_of_day no longer applies, so it stays unknown, isn't sent, and takes what the API returns.
+type scheduleFieldUseStateForUnknown struct{}
+
+func (scheduleFieldUseStateForUnknown) Description(context.Context) string {
+	return "Keeps the stored value while the schedule type is unchanged."
+}
+
+func (m scheduleFieldUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (scheduleFieldUseStateForUnknown) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if keepStoredScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+func (scheduleFieldUseStateForUnknown) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if keepStoredScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+func (scheduleFieldUseStateForUnknown) PlanModifySet(ctx context.Context, req planmodifier.SetRequest, resp *planmodifier.SetResponse) {
+	if keepStoredScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+// keepStoredScheduleField applies UseStateForUnknown's rules (an existing resource, an unknown
+// plan, a value that isn't unknown in the configuration; a stored null is kept too), and requires
+// schedule_type to stay the same: it is unchanged when the configuration leaves it out, because
+// the plan then keeps the stored type.
+func keepStoredScheduleField(ctx context.Context, fieldPath path.Path, config tfsdk.Config, state tfsdk.State, planUnknown, configUnknown bool) bool {
+	if state.Raw.IsNull() || !planUnknown || configUnknown {
+		return false
+	}
+	typePath := fieldPath.ParentPath().AtName("schedule_type")
+	var configured, stored types.String
+	if d := config.GetAttribute(ctx, typePath, &configured); d.HasError() {
+		return false
+	}
+	if d := state.GetAttribute(ctx, typePath, &stored); d.HasError() {
+		return false
+	}
+	if configured.IsNull() {
+		return true
+	}
+	return !configured.IsUnknown() && configured.Equal(stored)
+}
+
+// scheduleTypeRequiredValidator requires schedule_type in a configured schedule: without it, for
+// example schedule = {}, there is nothing to send.
+type scheduleTypeRequiredValidator struct{}
+
+func (scheduleTypeRequiredValidator) Description(context.Context) string {
+	return "schedule_type must be set when schedule is set."
+}
+
+func (v scheduleTypeRequiredValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (scheduleTypeRequiredValidator) ValidateObject(_ context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if scheduleType, ok := req.ConfigValue.Attributes()["schedule_type"]; ok && !scheduleType.IsNull() {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		req.Path.AtName("schedule_type"),
+		"Missing Schedule Type",
+		fmt.Sprintf("%s requires schedule_type, for example schedule_type = \"TIME_OF_DAY\" with time_of_day.", req.Path),
+	)
 }

@@ -151,7 +151,28 @@ func (d *ConnectionV2ResourceModel) ReadFromResponse(ctx context.Context, resp c
 }
 
 func (d *ConnectionV2ResourceModel) ReadFromResponseForImport(ctx context.Context, resp connections.DetailsWithCustomConfigNoTestsResponse, meta *metadata.ConnectorMetadata) diag.Diagnostics {
-	return d.readFromResponseData(ctx, resp.Data.DetailsResponseDataCommon, resp.Data.Config, meta, resp.Data.Config)
+	diags := d.readFromResponseData(ctx, resp.Data.DetailsResponseDataCommon, resp.Data.Config, meta, resp.Data.Config)
+	// Import stores the schedule the API returns, so a configuration with the same schedule plans
+	// no change. Other reads keep it only while it is in the plan or state.
+	if resp.Data.Schedule != nil {
+		d.Schedule = connectionV2ScheduleValue(resp.Data.Schedule, emptyConnectionV2Schedule())
+	}
+	return diags
+}
+
+func emptyConnectionV2Schedule() types.Object {
+	values := map[string]attr.Value{}
+	for name, attrType := range ConnectionV2ScheduleAttrTypes() {
+		switch attrType {
+		case types.StringType:
+			values[name] = types.StringNull()
+		case types.Int64Type:
+			values[name] = types.Int64Null()
+		default:
+			values[name] = types.SetNull(types.StringType)
+		}
+	}
+	return types.ObjectValueMust(ConnectionV2ScheduleAttrTypes(), values)
 }
 
 func (d *ConnectionV2ResourceModel) readFromResponseData(ctx context.Context, data connections.DetailsResponseDataCommon, config map[string]interface{}, meta *metadata.ConnectorMetadata, configMask map[string]interface{}) diag.Diagnostics {
@@ -339,7 +360,7 @@ func connectionV2ScheduleValue(schedule *connections.ConnectorSchedule, existing
 	}
 
 	if schedule.TimeOfDay != nil {
-		vals["time_of_day"] = types.StringValue(*schedule.TimeOfDay)
+		vals["time_of_day"] = scheduleTimeOfDayValue(*schedule.TimeOfDay, existing)
 	} else {
 		vals["time_of_day"] = types.StringNull()
 	}
@@ -361,4 +382,18 @@ func connectionV2ScheduleValue(schedule *connections.ConnectorSchedule, existing
 	}
 
 	return types.ObjectValueMust(ConnectionV2ScheduleAttrTypes(), vals)
+}
+
+// scheduleTimeOfDayValue returns the time_of_day to store. Fivetran returns the actual sync start
+// time, which adds an offset of up to 60 minutes within the requested hour: 02:36:30 for a
+// requested 02:00. When the existing value (the plan, or the state on refresh) is the time the
+// API's time was started from (see core.TimeOfDayWithinOffset), the existing value is kept. Any
+// other API time is stored, so a schedule changed outside Terraform still shows as drift.
+func scheduleTimeOfDayValue(remote string, existing types.Object) types.String {
+	if prior, ok := existing.Attributes()["time_of_day"].(types.String); ok && !prior.IsNull() && !prior.IsUnknown() {
+		if core.TimeOfDayWithinOffset(prior.ValueString(), remote) {
+			return prior
+		}
+	}
+	return types.StringValue(remote)
 }

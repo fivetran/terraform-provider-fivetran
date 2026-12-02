@@ -133,7 +133,7 @@ resource "fivetran_connection_v2" "connection" {
 - `config_secrets` (Dynamic, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only service-specific connection configuration fields, merged with `config` when sent to the API. Accepts ephemeral values and is never stored in the plan or state. A field must not be set in both `config` and `config_secrets`. Mutable fields are sent on migration from `config` or when `config_secrets_version` changes. Immutable and read-only fields are excluded from updates. Requires Terraform 1.11 or later. See [Secrets in config](#secrets-in-config).
 - `config_secrets_version` (Number) Version of `config_secrets`. Change it to send the current mutable `config_secrets` values to the API.
 - `connect_card_config` (Attributes) Configuration for the interactive Connect Card setup flow. (see [below for nested schema](#nestedatt--connect_card_config))
-- `daily_sync_time` (String) Sync start time. Only used when `sync_frequency` is `1440`.
+- `daily_sync_time` (String) Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.
 - `data_checks` (Boolean) Specifies whether data validation is enabled for the connection.
 - `data_delay_sensitivity` (String) The level of data delay notification threshold. Possible values: `LOW`, `NORMAL`, `HIGH`, `CUSTOM`, `SYNC_FREQUENCY`.
 - `data_delay_threshold` (Number) Custom sync delay notification threshold in minutes. Only used when `data_delay_sensitivity` is `CUSTOM`.
@@ -144,9 +144,9 @@ resource "fivetran_connection_v2" "connection" {
 - `private_link_id` (String) The private link ID. Required when `networking_method` is `PrivateLink`.
 - `proxy_agent_id` (String) The ID of the proxy agent to use. Required when `networking_method` is `ProxyAgent`.
 - `run_setup_tests` (Boolean) Whether to run setup tests when creating or updating the connection.
-- `schedule` (Attributes) The connection schedule configuration. (see [below for nested schema](#nestedatt--schedule))
+- `schedule` (Attributes) The connection schedule configuration. This is the recommended way to set the schedule. It can't be set together with `sync_frequency` or `daily_sync_time`, because both would set the schedule in the same update. (see [below for nested schema](#nestedatt--schedule))
 - `schedule_type` (String) The connection schedule configuration type. Supported values: `auto`, `manual`.
-- `sync_frequency` (Number) The connection sync frequency in minutes.
+- `sync_frequency` (Number) The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.
 - `trust_certificates` (Boolean) Whether Fivetran should trust certificates automatically.
 - `trust_fingerprints` (Boolean) Whether Fivetran should trust SSH fingerprints automatically.
 
@@ -184,11 +184,11 @@ Optional:
 
 Optional:
 
-- `cron` (String) The cron expression for scheduled syncs (used when schedule_type is CRON).
-- `days_of_week` (Set of String) The days of the week for scheduled syncs (used when schedule_type is WEEKLY).
-- `interval` (Number) The interval in minutes between syncs (used when schedule_type is INTERVAL).
-- `schedule_type` (String) The schedule type. Supported values: INTERVAL, DAILY, WEEKLY, MONTHLY, CRON.
-- `time_of_day` (String) The time of day for scheduled syncs (format: HH:MM).
+- `cron` (String) The cron expression for the sync schedule. Required when `schedule_type` is `CRON`.
+- `days_of_week` (Set of String) The days of the week to run syncs, with `schedule_type` `INTERVAL` or `TIME_OF_DAY`. Supported values: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY`. It can't be empty: to sync every day, list all seven days.
+- `interval` (Number) The interval in minutes between syncs. Required when `schedule_type` is `INTERVAL`.
+- `schedule_type` (String) The schedule type. Supported values: `INTERVAL`, `TIME_OF_DAY`, `CRON`, `MANUAL`. Required when `schedule` is set.
+- `time_of_day` (String) The time of day to start syncs, in whole hours from `00:00` to `23:00`. Required when `schedule_type` is `TIME_OF_DAY`. Fivetran starts the sync at an offset of up to 60 minutes within this hour and returns that actual start time; Terraform treats a start time within the configured hour as the configured time.
 
 
 <a id="nestedatt--status"></a>
