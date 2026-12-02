@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...HEAD)
+## [Unreleased](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.58...HEAD)
+
+## [v1.9.58](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...v1.9.58) - 2026-12-02
 
 ### Changed
 - `fivetran_connection_v2`: `schedule` can no longer be set together with the top-level `sync_frequency` or `daily_sync_time`. Now that `schedule` is sent to the API, both would set the schedule in the same update. Set the schedule in `schedule` only.
