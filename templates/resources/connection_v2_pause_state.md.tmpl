@@ -10,7 +10,12 @@ Manages the paused state of a `fivetran_connection_v2` connection, separately fr
 
 **`fivetran_connection_v2` always creates connections paused.** Add this resource with `paused = false` to start syncing.
 
-If you are importing both resources, import `fivetran_connection_v2` first, then `fivetran_connection_v2_pause_state` — importing the pause state before the connection exists in state forces a replacement plan.
+Set `connection_id` to `fivetran_connection_v2.<name>.id`, as in the example. Changing `connection_id` replaces the pause state resource, so the value must stay known and equal to the imported ID:
+
+- If you import both resources, import `fivetran_connection_v2` first, or import both in the same plan with `import` blocks. When the connection isn't in state yet, its `id` is unknown, so the plan replaces the pause state.
+- The import ID of the pause state is the connection ID. A different `connection_id` in the configuration also plans a replacement.
+
+Removing this resource doesn't change the connection, and a replacement only sets `paused` again on the connection that `connection_id` names.
 
 ## Example Usage
 
