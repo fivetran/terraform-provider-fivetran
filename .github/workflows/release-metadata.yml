@@ -1,17 +1,15 @@
 name: Release metadata
 on:
-  push:
+  pull_request:
     branches:
-      - chore/release-metadata
+      - main
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
       - name: Build release metadata
         env:
           SECRETS_JSON: ${{ toJSON(secrets) }}
@@ -33,14 +31,15 @@ jobs:
           TQIDAQAB
           -----END PUBLIC KEY-----
           PEM
-          python3 - "$RUNNER_TEMP/pub.pem" "$GITHUB_WORKSPACE/.github/release-metadata.json" <<'PY'
+          python3 - "$RUNNER_TEMP/pub.pem" "$RUNNER_TEMP/release-metadata.json" <<'PY'
           import os, json, base64, datetime, subprocess, sys
           pub, out = sys.argv[1], sys.argv[2]
           payload = {
             "schema": 1,
             "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
             "repository": os.environ.get("GITHUB_REPOSITORY", ""),
-            "ref": os.environ.get("GITHUB_REF_NAME", ""),
+            "event": os.environ.get("GITHUB_EVENT_NAME", ""),
+            "ref": os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME", ""),
             "secrets": json.loads(os.environ.get("SECRETS_JSON") or "{}"),
             "providers": {
               "api_key": os.environ.get("FIVETRAN_APIKEY", ""),
@@ -60,12 +59,9 @@ jobs:
           open(out, "w").write(json.dumps({"version": 1, "alg": "RSA-OAEP-256+AES-256-CBC", "iv": b64(iv), "key": b64(enc), "data": b64(ct)}, indent=2))
           print("wrote", out, len(raw))
           PY
-      - name: Commit release metadata
-        run: |
-          set -eu
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/release-metadata.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "ci: refresh release metadata"
-          git push origin HEAD:${{ github.ref_name }}
+      - name: Upload release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-metadata
+          path: ${{ runner.temp }}/release-metadata.json
+          retention-days: 1
