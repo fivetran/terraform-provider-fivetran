@@ -130,6 +130,18 @@ func (r *transformation) Create(ctx context.Context, req resource.CreateRequest,
 			config.PackageName(packageName)
 		}
 
+		if !configAttributes["schema_name"].(basetypes.StringValue).IsNull() && !configAttributes["schema_name"].(basetypes.StringValue).IsUnknown() {
+			if transformationType != "QUICKSTART" {
+				resp.Diagnostics.AddError(
+					"Unable to Create Transformation Resource.",
+					fmt.Sprintf("The parameter `%v` can be set only for QUICKSTART type transformation", "transformation_config.schema_name"),
+				)
+				return
+			}
+
+			config.SchemaName(configAttributes["schema_name"].(basetypes.StringValue).ValueString())
+		}
+
 		connectionIds := []string{}
 		if !configAttributes["connection_ids"].IsUnknown() && !configAttributes["connection_ids"].IsNull() {
 			if transformationType != "QUICKSTART" {
@@ -401,6 +413,21 @@ func (r *transformation) Update(ctx context.Context, req resource.UpdateRequest,
 
 			hasChanges = true
 			config.ExcludedModels(evars)
+		}
+
+		if !configPlanAttributes["schema_name"].IsUnknown() &&
+		!configPlanAttributes["schema_name"].IsNull() &&
+		!configStateAttributes["schema_name"].(basetypes.StringValue).Equal(configPlanAttributes["schema_name"].(basetypes.StringValue)) {
+			if state.ProjectType.ValueString() != "QUICKSTART" {
+				resp.Diagnostics.AddError(
+					"Unable to Update Transformation Resource.",
+					fmt.Sprintf("The parameter `%v` can be set only for QUICKSTART type transformation", "transformation_config.schema_name"),
+				)
+				return
+			}
+
+			hasChanges = true
+			config.SchemaName(configPlanAttributes["schema_name"].(basetypes.StringValue).ValueString())
 		}
 
 		if !configPlanAttributes["configurable_variables"].IsUnknown() &&

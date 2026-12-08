@@ -57,6 +57,7 @@ Read-Only:
 - `name` (String) The transformation name
 - `package_name` (String) The Quickstart transformation package name
 - `project_id` (String) The unique identifier for the dbt Core project within the Fivetran system
+- `schema_name` (String) The base schema name for the Quickstart transformation models. Staging and intermediate models are written to the `<schema_name>_staging` schema, and output models to `<schema_name>_reports`. If not set, Fivetran uses a default name. Changing the value triggers a full refresh of all models. Removing it from the configuration keeps the current name and does not reset it to the default. Can be set only for QUICKSTART type transformation.
 - `steps` (Attributes List) (see [below for nested schema](#nestedatt--transformation_config--steps))
 - `upgrade_available` (Boolean) The boolean flag indicating that a newer version is available for the transformation package
 

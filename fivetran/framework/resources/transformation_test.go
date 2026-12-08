@@ -2,12 +2,16 @@ package resources_test
 
 import (
     "net/http"
+    "regexp"
     "testing"
 
     "github.com/fivetran/go-fivetran/tests/mock"
     tfmock "github.com/fivetran/terraform-provider-fivetran/fivetran/tests/mock"
     "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+    "github.com/hashicorp/terraform-plugin-testing/knownvalue"
+    "github.com/hashicorp/terraform-plugin-testing/plancheck"
     "github.com/hashicorp/terraform-plugin-testing/terraform"
+    "github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 var (
@@ -426,6 +430,7 @@ func TestResourceTransformationGitMock(t *testing.T) {
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "output_model_names.1", "output_model_name2"),
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "transformation_config.project_id", "project_id"),
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "transformation_config.name", "name"),
+            resource.TestCheckNoResourceAttr("fivetran_transformation.transformation", "transformation_config.schema_name"),
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "transformation_config.steps.0.name", "name1"),
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "transformation_config.steps.0.command", "command1"),
             resource.TestCheckResourceAttr("fivetran_transformation.transformation", "transformation_config.steps.1.name", "name2"),
@@ -669,6 +674,342 @@ func TestResourceTransformationQuickstartMock(t *testing.T) {
             Steps: []resource.TestStep{
                 step1,
                 step2,
+            },
+        },
+    )
+}
+var (
+    transformationSchemaNamePostHandler     *mock.Handler
+    transformationSchemaNamePatchHandler    *mock.Handler
+    transformationSchemaNameDeleteHandler   *mock.Handler
+    transformationSchemaNameData            map[string]interface{}
+    transformationSchemaNameLastPostBody    map[string]interface{}
+    transformationSchemaNameLastPatchBody   map[string]interface{}
+)
+
+const transformationSchemaNameDefault = "quickstart_default"
+
+// Keeps the transformation state on the mock server: POST stores schema_name (or the API default when it's
+// omitted), PATCH applies schema_name, excluded_models and schedule.time_of_day.
+func setupMockClientTransformationSchemaNameResource(t *testing.T) {
+    tfmock.MockClient().Reset()
+    transformationSchemaNameData = nil
+    transformationSchemaNameLastPostBody = nil
+    transformationSchemaNameLastPatchBody = nil
+
+    transformationSchemaNamePostHandler = tfmock.MockClient().When(http.MethodPost, "/v1/transformations").ThenCall(
+        func(req *http.Request) (*http.Response, error) {
+            body := tfmock.RequestBodyToJson(t, req)
+            transformationSchemaNameLastPostBody = body
+            tfmock.AssertKeyExistsAndHasValue(t, body, "type", "QUICKSTART")
+
+            data := tfmock.CreateMapFromJsonString(t, quickstartResponse)
+            config := data["transformation_config"].(map[string]interface{})
+            config["schema_name"] = transformationSchemaNameDefault
+            if reqConfig, ok := body["transformation_config"].(map[string]interface{}); ok {
+                if schemaName, ok := reqConfig["schema_name"]; ok {
+                    config["schema_name"] = schemaName
+                }
+            }
+
+            transformationSchemaNameData = data
+            return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", transformationSchemaNameData), nil
+        },
+    )
+
+    transformationSchemaNamePatchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/transformations/transformation_id").ThenCall(
+        func(req *http.Request) (*http.Response, error) {
+            tfmock.AssertNotEmpty(t, transformationSchemaNameData)
+            body := tfmock.RequestBodyToJson(t, req)
+            transformationSchemaNameLastPatchBody = body
+
+            if reqConfig, ok := body["transformation_config"].(map[string]interface{}); ok {
+                config := transformationSchemaNameData["transformation_config"].(map[string]interface{})
+                for _, key := range []string{"schema_name", "excluded_models"} {
+                    if value, ok := reqConfig[key]; ok {
+                        config[key] = value
+                    }
+                }
+            }
+            if reqSchedule, ok := body["schedule"].(map[string]interface{}); ok {
+                if value, ok := reqSchedule["time_of_day"]; ok {
+                    transformationSchemaNameData["schedule"].(map[string]interface{})["time_of_day"] = value
+                }
+            }
+
+            return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", transformationSchemaNameData), nil
+        },
+    )
+
+    tfmock.MockClient().When(http.MethodGet, "/v1/transformations/transformation_id").ThenCall(
+        func(req *http.Request) (*http.Response, error) {
+            tfmock.AssertNotEmpty(t, transformationSchemaNameData)
+            return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "", transformationSchemaNameData), nil
+        },
+    )
+
+    transformationSchemaNameDeleteHandler = tfmock.MockClient().When(http.MethodDelete, "/v1/transformations/transformation_id").ThenCall(
+        func(req *http.Request) (*http.Response, error) {
+            tfmock.AssertNotEmpty(t, transformationSchemaNameData)
+            transformationSchemaNameData = nil
+            return tfmock.FivetranSuccessResponse(t, req, 200, "", nil), nil
+        },
+    )
+}
+
+func transformationSchemaNameConfig(timeOfDay string, excludedModels string, schemaName string) string {
+    schemaNameLine := ""
+    if schemaName != "" {
+        schemaNameLine = `schema_name = "` + schemaName + `"`
+    }
+    return `
+        resource "fivetran_transformation" "transformation" {
+            provider = fivetran-provider
+
+            type = "QUICKSTART"
+            paused = true
+
+            schedule {
+                cron = ["cron1","cron2"]
+                interval = 601
+                smart_syncing = true
+                schedule_type = "schedule_type1"
+                days_of_week = ["days_of_week1","days_of_week2"]
+                time_of_day = "` + timeOfDay + `"
+            }
+
+            transformation_config {
+                package_name = "package_name"
+                connection_ids = ["connection_id1", "connection_id2"]
+                excluded_models = ` + excludedModels + `
+                configurable_variables = {
+                    start_date       = "2020-01-01"
+                    use_full_refresh = "true"
+                }
+                ` + schemaNameLine + `
+            }
+        }
+        `
+}
+
+func transformationPatchConfig(t *testing.T) map[string]interface{} {
+    tfmock.AssertNotEmpty(t, transformationSchemaNameLastPatchBody)
+    if config, ok := transformationSchemaNameLastPatchBody["transformation_config"].(map[string]interface{}); ok {
+        return config
+    }
+    return map[string]interface{}{}
+}
+
+func TestResourceTransformationQuickstartSchemaNameMock(t *testing.T) {
+    const resourceName = "fivetran_transformation.transformation"
+    schemaNamePath := tfjsonpath.New("transformation_config").AtMapKey("schema_name")
+    allModels := `["excluded_model1", "excluded_model2"]`
+
+    // schema_name isn't set: nothing is sent, the default name the API returns is stored in state.
+    step1 := resource.TestStep{
+        Config: transformationSchemaNameConfig("time_of_day1", allModels, ""),
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePostHandler.Interactions, 1)
+                tfmock.AssertKeyDoesNotExist(t, transformationSchemaNameLastPostBody["transformation_config"].(map[string]interface{}), "schema_name")
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", transformationSchemaNameDefault),
+        ),
+    }
+
+    // Another field changes while schema_name stays unset: the plan keeps the default name (not unknown)
+    // and the PATCH doesn't carry schema_name.
+    step2 := resource.TestStep{
+        Config: transformationSchemaNameConfig("14:00", allModels, ""),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+            plancheck.ExpectKnownValue(resourceName, schemaNamePath, knownvalue.StringExact(transformationSchemaNameDefault)),
+        }},
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 1)
+                tfmock.AssertKeyDoesNotExist(t, transformationPatchConfig(t), "schema_name")
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", transformationSchemaNameDefault),
+            resource.TestCheckResourceAttr(resourceName, "schedule.time_of_day", "14:00"),
+        ),
+    }
+
+    // schema_name changes: updated in place with PATCH, not recreated.
+    step3 := resource.TestStep{
+        Config: transformationSchemaNameConfig("14:00", allModels, "custom_schema"),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+            plancheck.ExpectKnownValue(resourceName, schemaNamePath, knownvalue.StringExact("custom_schema")),
+        }},
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePostHandler.Interactions, 1)
+                tfmock.AssertEqual(t, transformationSchemaNameDeleteHandler.Interactions, 0)
+                tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 2)
+                tfmock.AssertKeyExistsAndHasValue(t, transformationPatchConfig(t), "schema_name", "custom_schema")
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "id", "transformation_id"),
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", "custom_schema"),
+        ),
+    }
+
+    // Another config field changes with schema_name unchanged: the PATCH doesn't carry schema_name.
+    step4 := resource.TestStep{
+        Config: transformationSchemaNameConfig("14:00", `["excluded_model1"]`, "custom_schema"),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+        }},
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 3)
+                config := transformationPatchConfig(t)
+                tfmock.AssertKeyExists(t, config, "excluded_models")
+                tfmock.AssertKeyDoesNotExist(t, config, "schema_name")
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", "custom_schema"),
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.excluded_models.#", "1"),
+        ),
+    }
+
+    // Re-applying the same config: no changes, no PATCH.
+    step5 := resource.TestStep{
+        Config: transformationSchemaNameConfig("14:00", `["excluded_model1"]`, "custom_schema"),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectEmptyPlan(),
+        }},
+        Check: func(s *terraform.State) error {
+            tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 3)
+            return nil
+        },
+    }
+
+    // schema_name removed from config: the current name is kept, nothing to apply.
+    step6 := resource.TestStep{
+        Config: transformationSchemaNameConfig("14:00", `["excluded_model1"]`, ""),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectEmptyPlan(),
+        }},
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 3)
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", "custom_schema"),
+        ),
+    }
+
+    resource.Test(
+        t,
+        resource.TestCase{
+            PreCheck: func() {
+                setupMockClientTransformationSchemaNameResource(t)
+            },
+            ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+            CheckDestroy: func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNameDeleteHandler.Interactions, 1)
+                return nil
+            },
+            Steps: []resource.TestStep{
+                step1,
+                step2,
+                step3,
+                step4,
+                step5,
+                step6,
+            },
+        },
+    )
+}
+
+func TestResourceTransformationQuickstartSchemaNameOnCreateMock(t *testing.T) {
+    const resourceName = "fivetran_transformation.transformation"
+    allModels := `["excluded_model1", "excluded_model2"]`
+
+    step1 := resource.TestStep{
+        Config: transformationSchemaNameConfig("time_of_day1", allModels, "my_schema"),
+        Check: resource.ComposeAggregateTestCheckFunc(
+            func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNamePostHandler.Interactions, 1)
+                tfmock.AssertKeyExistsAndHasValue(t, transformationSchemaNameLastPostBody["transformation_config"].(map[string]interface{}), "schema_name", "my_schema")
+                return nil
+            },
+            resource.TestCheckResourceAttr(resourceName, "transformation_config.schema_name", "my_schema"),
+        ),
+    }
+
+    step2 := resource.TestStep{
+        Config: transformationSchemaNameConfig("time_of_day1", allModels, "my_schema"),
+        ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+            plancheck.ExpectEmptyPlan(),
+        }},
+        Check: func(s *terraform.State) error {
+            tfmock.AssertEqual(t, transformationSchemaNamePatchHandler.Interactions, 0)
+            return nil
+        },
+    }
+
+    resource.Test(
+        t,
+        resource.TestCase{
+            PreCheck: func() {
+                setupMockClientTransformationSchemaNameResource(t)
+            },
+            ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+            CheckDestroy: func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationSchemaNameDeleteHandler.Interactions, 1)
+                return nil
+            },
+            Steps: []resource.TestStep{
+                step1,
+                step2,
+            },
+        },
+    )
+}
+
+func TestResourceTransformationDbtCoreSchemaNameMock(t *testing.T) {
+    step1 := resource.TestStep{
+        Config: `
+        resource "fivetran_transformation" "transformation" {
+            provider = fivetran-provider
+
+            type = "DBT_CORE"
+            paused = true
+
+            transformation_config {
+                project_id = "project_id"
+                name = "name"
+                schema_name = "my_schema"
+                steps = [
+                    {
+                        name = "name1"
+                        command = "command1"
+                    }
+                ]
+            }
+        }
+        `,
+        ExpectError: regexp.MustCompile("The parameter `transformation_config.schema_name` can be set only for\\s+QUICKSTART type transformation"),
+    }
+
+    resource.Test(
+        t,
+        resource.TestCase{
+            PreCheck: func() {
+                setupMockClientTransformationGitResource(t)
+            },
+            ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+            CheckDestroy: func(s *terraform.State) error {
+                tfmock.AssertEqual(t, transformationGitPostHandler.Interactions, 0)
+                return nil
+            },
+            Steps: []resource.TestStep{
+                step1,
             },
         },
     )

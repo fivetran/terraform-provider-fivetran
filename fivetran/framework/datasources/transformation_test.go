@@ -60,6 +60,7 @@ func setupMockClienttransformationDataSourceMappingTest(t *testing.T) {
         }
       ],
       "package_name": "package_name",
+      "schema_name": "schema_name",
       "connection_ids": [
         "connection_id1",
         "connection_id2"
@@ -115,6 +116,7 @@ func TestDataSourcetransformationMappingMock(t *testing.T) {
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.steps.1.name", "name2"),
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.steps.1.command", "command2"),
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.package_name", "package_name"),
+            resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.schema_name", "schema_name"),
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.connection_ids.0", "connection_id1"),
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.connection_ids.1", "connection_id2"),
             resource.TestCheckResourceAttr("data.fivetran_transformation.transformation", "transformation_config.excluded_models.0", "excluded_model1"),

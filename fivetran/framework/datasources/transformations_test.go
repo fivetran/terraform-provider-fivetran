@@ -88,6 +88,7 @@ const (
     "created_by_id": "created_by_id2",
     "transformation_config": {
       "package_name": "package_name2",
+      "schema_name": "schema_name2",
       "connection_ids": [
         "connection_id2"
       ],
@@ -137,6 +138,7 @@ func TestDataSourcetransformationsMappingMock(t *testing.T) {
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.output_model_names.0", "output_model_name1"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.project_id", "project_id1"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.name", "name1"),
+      resource.TestCheckNoResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.schema_name"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.steps.0.name", "name01"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.steps.0.command", "command01"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.0.transformation_config.steps.1.name", "name02"),
@@ -158,6 +160,7 @@ func TestDataSourcetransformationsMappingMock(t *testing.T) {
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.paused", "true"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.output_model_names.0", "output_model_name2"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.transformation_config.package_name", "package_name2"),
+      resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.transformation_config.schema_name", "schema_name2"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.transformation_config.connection_ids.0", "connection_id2"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.transformation_config.excluded_models.0", "excluded_model2"),
       resource.TestCheckResourceAttr("data.fivetran_transformations.transformation", "transformations.1.transformation_config.upgrade_available", "true"),
