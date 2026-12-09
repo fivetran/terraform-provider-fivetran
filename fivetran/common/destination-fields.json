@@ -256,6 +256,20 @@
       },
       "api_field": ""
    },
+   "bucket_owner": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": false,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "databricks_via_managed_data_lake": "",
+         "managed_data_lake": "(Immutable) Whether the bucket is provisioned by you or by Fivetran."
+      },
+      "api_field": ""
+   },
    "bucket_region": {
       "readonly": false,
       "sensitive": false,
@@ -710,6 +724,36 @@
       },
       "api_field": ""
    },
+   "file_bucket": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "big_query": "GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files.",
+         "big_query_dts": "GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files.",
+         "managed_big_query": "GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files."
+      },
+      "api_field": ""
+   },
+   "file_folder": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "big_query": "GCS folder within `fileBucket` used to stage unstructured files.",
+         "big_query_dts": "GCS folder within `fileBucket` used to stage unstructured files.",
+         "managed_big_query": "GCS folder within `fileBucket` used to stage unstructured files."
+      },
+      "api_field": ""
+   },
    "fivetran_glue_role_arn": {
       "readonly": false,
       "sensitive": false,
@@ -909,6 +953,19 @@
       "item_type": {},
       "description": {
          "onelake": "(Immutable) Name of your lakehouse"
+      },
+      "api_field": ""
+   },
+   "mdls_group_id": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "snowflake": "The managed data lake service (MDLS) group to use as storage. Required when tableType is `LAKEHOUSE`; not applicable when tableType is `NATIVE`."
       },
       "api_field": ""
    },
@@ -1696,6 +1753,38 @@
       },
       "api_field": ""
    },
+   "ssh_algorithm": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": false,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "aurora_postgres_warehouse": "SSH Key Type",
+         "aurora_warehouse": "SSH Key Type",
+         "azure_postgres_warehouse": "SSH Key Type",
+         "azure_sql_data_warehouse": "SSH Key Type",
+         "azure_sql_database": "SSH Key Type",
+         "azure_sql_managed_db_warehouse": "SSH Key Type",
+         "maria_rds_warehouse": "SSH Key Type",
+         "maria_warehouse": "SSH Key Type",
+         "mysql_rds_warehouse": "SSH Key Type",
+         "mysql_warehouse": "SSH Key Type",
+         "oracle_rac_warehouse": "SSH Key Type",
+         "oracle_rds_warehouse": "SSH Key Type",
+         "oracle_warehouse": "SSH Key Type",
+         "postgres_databricks_warehouse": "SSH Key Type",
+         "postgres_gcp_warehouse": "SSH Key Type",
+         "postgres_rds_warehouse": "SSH Key Type",
+         "postgres_warehouse": "SSH Key Type",
+         "redshift": "SSH Key Type",
+         "sql_server_rds_warehouse": "SSH Key Type",
+         "sql_server_warehouse": "SSH Key Type"
+      },
+      "api_field": ""
+   },
    "storage_account_key": {
       "readonly": false,
       "sensitive": false,
@@ -1772,6 +1861,19 @@
       "item_type": {},
       "description": {
          "new_s3_datalake": "(Immutable) The table format in which you want to sync your tables. Valid values are ICEBERG and DELTA_LAKE"
+      },
+      "api_field": ""
+   },
+   "table_type": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": false,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "snowflake": "Determines how tables are stored: `NATIVE` writes Snowflake Native Tables using Snowflake compute, while `LAKEHOUSE` writes Iceberg tables to a managed data lake to reduce Snowflake ingestion cost. `LAKEHOUSE` is not supported for Hybrid Deployment destinations."
       },
       "api_field": ""
    },
@@ -1942,6 +2044,19 @@
          "snowflake": "Database user name",
          "sql_server_rds_warehouse": "Database user name",
          "sql_server_warehouse": "Database user name"
+      },
+      "api_field": ""
+   },
+   "vacuum_day": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": false,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "databricks": "The day of the weekend on which Fivetran runs VACUUM operations on Delta tables."
       },
       "api_field": ""
    },

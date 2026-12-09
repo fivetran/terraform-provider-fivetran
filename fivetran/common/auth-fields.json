@@ -35,7 +35,7 @@
          "eventbrite": "",
          "exact_online": "",
          "facebook_ads": "The long-lived `Access token` along with the `client_id` and `client_secret` parameters carry the information necessary to query the Facebook Ads API. Use either `access_token` or `user_access_token`, not both at the same time.",
-         "facebook_pages": "The `Access Token` carries the information necessary for API resources to fetch data",
+         "facebook_pages": "The `Access Token` carries the information necessary for API resources to fetch data. Use either `access_token` (for user access token) or `system_user_access_token` (for system token), not both at the same time.",
          "fillout": "",
          "formstack": "",
          "fortnox": "",
@@ -49,6 +49,7 @@
          "google_tasks": "The access token that carries the information necessary for API resources to your Google Tasks fetch data.",
          "helpdesk": "",
          "helpscout": "",
+         "impact": "Your Impact Brand access token.",
          "instagram_business": "The `Access Token` carries the information necessary for API resources to fetch data",
          "intercom": "The long-lived `Access Token` carries the information necessary for API resources to fetch data.",
          "ironclad": "",
@@ -58,6 +59,7 @@
          "mention": "",
          "namely": "",
          "odoo": "",
+         "odoo_synconics": "",
          "oracle_netsuite_openair": "",
          "pinterest_organic": "Your Pinterest access token.",
          "quora_ads": "",
@@ -108,6 +110,7 @@
       "item_type": {},
       "description": {
          "elastic_cloud": "The Elasticsearch API key. If omitted, then basic user and password authentication will apply.",
+         "elastic_cloud_serverless": "The Elasticsearch API key. If omitted, then basic user and password authentication will apply.",
          "es_self_hosted": "The Elasticsearch API key. If omitted, then basic user and password authentication will apply."
       },
       "api_field": ""
@@ -212,6 +215,7 @@
                "helpdesk": "",
                "helpscout": "`Client ID` of your Help Scout client application.",
                "hubspot": "`Client ID` of your HubSpot client application.",
+               "impact": "",
                "instagram_business": "`Client ID` of your Facebook client application.",
                "ironclad": "",
                "khoros_communities": "",
@@ -223,6 +227,7 @@
                "namely": "",
                "notion": "",
                "odoo": "",
+               "odoo_synconics": "",
                "one_drive": "`Client ID` of your Microsoft OneDrive client application.",
                "optimizely": "`Client ID` of your Optimizely client application.",
                "oracle_netsuite_openair": "",
@@ -341,6 +346,7 @@
                "helpdesk": "",
                "helpscout": "`Client Secret` of your Help Scout client application.",
                "hubspot": "`Client Secret` of your HubSpot client application.",
+               "impact": "",
                "instagram_business": "`Client Secret` of your Facebook client application.",
                "ironclad": "",
                "khoros_communities": "",
@@ -352,6 +358,7 @@
                "namely": "",
                "notion": "",
                "odoo": "",
+               "odoo_synconics": "",
                "one_drive": "`Client Secret` of your Microsoft OneDrive client application.",
                "optimizely": "`Client Secret` of your Optimizely client application.",
                "oracle_netsuite_openair": "",
@@ -491,6 +498,7 @@
          "helpdesk": "",
          "helpscout": "",
          "hubspot": "Your application client access fields.",
+         "impact": "Your Impact Brand client access.",
          "instagram_business": "Your application client access fields.",
          "ironclad": "",
          "khoros_communities": "",
@@ -502,6 +510,7 @@
          "namely": "",
          "notion": "",
          "odoo": "",
+         "odoo_synconics": "",
          "one_drive": "",
          "optimizely": "",
          "oracle_netsuite_openair": "",
@@ -552,6 +561,48 @@
       },
       "api_field": ""
    },
+   "client_certificate": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "azure_blob_storage": "`Client Certificate` of your Microsoft client application.",
+         "azure_event_hub": "`Client Certificate` of your Microsoft Entra ID application. Used with the `SERVICE_PRINCIPAL_CERTIFICATE` authentication type."
+      },
+      "api_field": ""
+   },
+   "client_certificate_private_key": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "azure_blob_storage": "`Certificate Private Key` of your Microsoft client application.",
+         "azure_event_hub": "`Certificate Private Key` of your Microsoft Entra ID application. Used with the `SERVICE_PRINCIPAL_CERTIFICATE` authentication type."
+      },
+      "api_field": ""
+   },
+   "client_certificate_private_key_passphrase": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "azure_blob_storage": "`Certificate Private Key Passphrase` of your Microsoft client application.",
+         "azure_event_hub": "`Certificate Private Key Passphrase`, if the private key is encrypted. Used with the `SERVICE_PRINCIPAL_CERTIFICATE` authentication type."
+      },
+      "api_field": ""
+   },
    "client_id": {
       "readonly": false,
       "sensitive": false,
@@ -564,6 +615,8 @@
          "amazon_selling_partner": "`Client ID` of your Amazon Seller/Vendor Central client application.",
          "apple_search_ads": "Apple Search Ads REST API Client ID. Must be populated if `is_auth2_enabled` is set to `true`.",
          "azure_blob_storage": "`Client ID` of your Microsoft client application.",
+         "azure_event_hub": "`Application (client) ID` of your Microsoft Entra ID application.",
+         "jira": "The `Client ID` of your Jira service account. Required if `auth_type` is set to `SERVICE_ACCOUNT`.",
          "microsoft_dynamics_365_fno": "`Client ID` of your Microsoft client application.",
          "workday": "Client ID",
          "workday_financial_management": "ID of your Workday Client App",
@@ -583,6 +636,8 @@
       "description": {
          "amazon_selling_partner": "`Client Secret` of your Amazon Seller/Vendor Central client application.",
          "azure_blob_storage": "`Client Secret` of your Microsoft client application.",
+         "azure_event_hub": "`Client Secret` of your Microsoft Entra ID application. Used with the `SERVICE_PRINCIPAL_SECRET` authentication type.",
+         "jira": "The `Client secret` of your Jira service account. Required if `auth_type` is set to `SERVICE_ACCOUNT`.",
          "microsoft_dynamics_365_fno": "`Client Secret` of your Microsoft client application.",
          "workday": "Client Secret",
          "workday_financial_management": "Secret of your Workday Client App",
@@ -616,6 +671,32 @@
       "description": {
          "twitter": "API Secret of your app",
          "twitter_ads": "The X App consumer secret."
+      },
+      "api_field": ""
+   },
+   "custom_app_client_secret": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "amazon_selling_partner": "The client secret of your custom Amazon Selling Partner app."
+      },
+      "api_field": ""
+   },
+   "custom_app_refresh_token": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "amazon_selling_partner": "The refresh token for your custom Amazon Selling Partner app."
       },
       "api_field": ""
    },
@@ -862,6 +943,7 @@
          "helpdesk": "",
          "helpscout": "The long-lived `refresh token` along with the `client_id` and `client_secret` parameters carry the information necessary to get a new access token for API resources.",
          "hubspot": "The long-lived `Refresh token` along with the `client_id` and `client_secret` parameters carry the information necessary to get a new access token for API resources.",
+         "impact": "Your Impact Brand refresh token.",
          "ironclad": "",
          "khoros_communities": "",
          "lightspeed_retail_xseries": "Your Lightspeed Retail X-Series refresh token.",
@@ -871,6 +953,7 @@
          "microsoft_lists": "The long-lived Refresh token carries the information necessary to get a new access token for API resources.",
          "namely": "",
          "odoo": "",
+         "odoo_synconics": "",
          "one_drive": "The long-lived `Refresh token` carries the information necessary to get a new access token for API resources.",
          "optimizely": "The long-lived `Refresh token` along with the `client_id` and `client_secret` parameters carry the information necessary to get a new access token for API resources.",
          "oracle_netsuite_openair": "",
@@ -915,6 +998,84 @@
          "zoho_people": "",
          "zoho_recruit": "",
          "zoom": "Your Zoom Refresh token."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_client_id": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "OAuth 2.0 client ID for Schema Registry authentication."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_client_secret": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "OAuth 2.0 client secret for Schema Registry authentication."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_identity_pool_id": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "Optional identity pool ID for Schema Registry OAuth 2.0. Required only when using workload identity federation with multiple identity pools."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_logical_cluster_id": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "Schema Registry logical cluster ID (format: lsrc-xxxxxxx or lscc-xxxxxxx). Required for Schema Registry OAuth 2.0 authentication."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_scope": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "Optional OAuth 2.0 scope to request for Schema Registry access tokens."
+      },
+      "api_field": ""
+   },
+   "schema_registry_oauth_token_endpoint_url": {
+      "readonly": false,
+      "sensitive": false,
+      "nullable": true,
+      "type": "string",
+      "fields": null,
+      "key_field": "",
+      "item_type": {},
+      "description": {
+         "confluent_cloud": "OAuth 2.0 token endpoint URL used to obtain access tokens for Schema Registry."
       },
       "api_field": ""
    },
@@ -996,7 +1157,7 @@
       "key_field": "",
       "item_type": {},
       "description": {
-         "facebook_pages": "",
+         "facebook_pages": "System User Token. Use in combination with `client_id` and `client_secret`. Use either `system_user_access_token` (for system token) or `access_token` (for user access token), not both at the same time.",
          "instagram_business": ""
       },
       "api_field": ""
@@ -1024,6 +1185,7 @@
       "item_type": {},
       "description": {
          "azure_blob_storage": "`Tenant ID` of your Microsoft client application.",
+         "azure_event_hub": "`Directory (tenant) ID` of your Microsoft Entra ID application.",
          "microsoft_dynamics_365_fno": "`Tenant ID` of your Microsoft client application.",
          "microsoft_lists": "`Tenant ID` of your Microsoft client application.",
          "share_point": "`Tenant ID` of your Microsoft client application."

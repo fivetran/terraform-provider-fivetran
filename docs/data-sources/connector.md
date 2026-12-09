@@ -141,7 +141,11 @@ Read-Only:
 	- Service `workable`: Your Workable Access Token.
 	- Service `workramp`: Your WorkRamp access token.
 - `access_type` (String) Field usage depends on `service` value: 
-	- Service `share_point`: Access Type
+	- Service `share_point`: Defines how Fivetran authenticates to SharePoint and which sites it can access. :
+- `ALL_SITES`: Quick setup. Fivetran uses its pre-registered Microsoft Entra app with delegated access.
+- `CUSTOM_APP`: Customer-registered app with a client secret. Use your own Microsoft Entra app, reuse it across multiple connections, and scope access to specific sites.
+- `CLIENT_CERTIFICATE`: Customer-registered app with a client certificate. Use your own Microsoft Entra app, reuse it across multiple connections, and scope access to specific sites.
+- `SPECIFIC_SITES`: **Deprecated.** Legacy method with restricted access that requires an admin to approve every connection. We recommend using one of the other access types for new connections.
 - `account` (String) Field usage depends on `service` value: 
 	- Service `netsuite_suiteanalytics`: The NetSuite Account ID.
 	- Service `ordway`: Your Ordway account type.
@@ -181,6 +185,8 @@ Read-Only:
 - `account_sid` (String) Field usage depends on `service` value: 
 	- Service `fone_dynamics`: Your Fone Dynamics account SID.
 	- Service `impact_partner`: Your Impact Partner account SID
+- `account_status` (String) Field usage depends on `service` value: 
+	- Service `fireworks_ai`: Your Fireworks AI account plan, either Free tier (no active credits) or Paid tier (active credits). Fireworks applies request limits across the entire account.
 - `account_sync_mode` (String) Field usage depends on `service` value: 
 	- Service `itunes_connect`: Account Sync Mode
 	- Service `snapchat_ads`: Whether to sync all accounts or specific accounts. Default value: `AllAccounts`.
@@ -228,7 +234,7 @@ Read-Only:
 - `advertisables` (Set of String) Field usage depends on `service` value: 
 	- Service `adroll`: Specific advertisables to sync. Must be populated if `sync_mode` is set to `SpecificAdvertisables`.
 - `advertisers` (Set of String) Field usage depends on `service` value: 
-	- Service `google_display_and_video_360`: The list of advertisers to include into a sync. This parameter only takes effect when `config_method` is set to `CREATE_NEW`.
+	- Service `google_display_and_video_360`: The list of advertisers to sync for the whole connection, including metadata tables and reports with `config_method` set to `CREATE_NEW`. Use it with `syncMode` set to `SpecificAdvertisers`. An empty list syncs all advertisers. All advertisers will be synced but only selected will be used for reports. If `syncMode` is set to `AllAdvertisers`, this field will be ignored.
 	- Service `google_search_ads_360`: Specific advertisers to sync. Must be populated if `advertisersSyncMode` is set to `SPECIFIC_ADVERTISERS`.
 	- Service `pinterest_ads`: Specific Advertisers to sync.  Must be populated if `sync_mode` is set to `SpecificAdvertisers`.
 - `advertisers_id` (Set of String) Field usage depends on `service` value: 
@@ -334,6 +340,7 @@ Read-Only:
 	- Service `dynamics_365_fo`: Require TLS through Tunnel.
 	- Service `ehr`: Require TLS through Tunnel.
 	- Service `elastic_cloud`: Default value: true. Set to false if TLS is not required when using an SSH tunnel.
+	- Service `elastic_cloud_serverless`: Default value: true. Set to false if TLS is not required when using an SSH tunnel.
 	- Service `epic_clarity`: Require TLS through Tunnel.
 	- Service `es_self_hosted`: Default value: true. Set to false if TLS is not required when using an SSH tunnel.
 	- Service `google_cloud_mysql`: Require TLS through Tunnel
@@ -359,14 +366,16 @@ Read-Only:
 	- Service `oracle_rds`: Require TLS through Tunnel
 	- Service `oracle_sap_hva`: Require TLS through Tunnel
 	- Service `oracle_sap_hva_netweaver`: Require TLS.
-	- Service `postgres`: Require TLS through Tunnel
+	- Service `postgres`: Require TLS through Tunnel. AWS IAM authentication requires TLS for all connection methods.
 	- Service `postgres_rds`: Require TLS through Tunnel
+	- Service `sap_odata`: Require TLS.
+	- Service `sap_oracle`: Require TLS for connections through the tunnel.
 	- Service `sql_server`: Require TLS.
 	- Service `sql_server_hva`: Require TLS.
 	- Service `sql_server_rds`: Require TLS.
 	- Service `sql_server_sap_ecc_hva`: Require TLS.
 - `analytics_api_key` (String, Sensitive) Field usage depends on `service` value: 
-	- Service `anthropic_claude`: Your Analytics API key for syncing Claude Enterprise organization-level analytics data.
+	- Service `anthropic_claude`: Your Claude Enterprise Admin API key for syncing analytics, spend limit, compliance, and audit data based on the scopes assigned to the key.
 - `api` (String) Field usage depends on `service` value: 
 	- Service `freshsuccess`: Set this parameter to `api`.
 - `api_access_token` (String, Sensitive) Field usage depends on `service` value: 
@@ -375,11 +384,13 @@ Read-Only:
 	- Service `shopify`: API access token of your custom or public app.
 	- Service `square`: The Square API access token of your application.
 - `api_admin_key` (String, Sensitive) Field usage depends on `service` value: 
-	- Service `anthropic_claude`: Your Claude Admin API key for syncing organization-level management and reporting data.
+	- Service `anthropic_claude`: Your Claude Platform Admin API key for syncing organization-level management and reporting data.
 - `api_base_url` (String) Field usage depends on `service` value: 
 	- Service `gongio`: Your Gong API Base URL.
 - `api_cursor_rollback_window` (Number) Field usage depends on `service` value: 
 	- Service `jira`: The number of hours to roll back the issue search cursor. Allows reprocessing of recently updated issues that may have been missed due to indexing delays. Valid range is 0-48 hours. A value of 0 disables the rollback.
+- `api_domain` (String) Field usage depends on `service` value: 
+	- Service `maxio_saasoptics`: Your Maxio SaaSOptics API domain.
 - `api_environment` (String) Field usage depends on `service` value: 
 	- Service `afterpay`: Your Afterpay API environment.
 	- Service `tiktok_organic`: Your TikTok Organic API environment.
@@ -398,7 +409,7 @@ Read-Only:
 	- Service `airtable`: API key of the Airtable account.
 	- Service `algolia`: Your Algolia API key.
 	- Service `alida`: Your Alida API key.
-	- Service `anthropic_claude`: Your API key for syncing data from a specific Claude workspace.
+	- Service `anthropic_claude`: Your workspace-scoped API key for syncing data from a specific Claude workspace.
 	- Service `anvyl`: Your Anvyl API key.
 	- Service `apollo`: Your Apollo API key.
 	- Service `appcues`: Your Appcues API key.
@@ -456,8 +467,9 @@ Read-Only:
 	- Service `copper`: Your Copper API key.
 	- Service `coupa`: Your Coupa API key.
 	- Service `crunchbase`: Your Crunchbase API key.
+	- Service `cursor`: Your Cursor Team Admin API key.
 	- Service `datadog`: Your Datadog API key.
-	- Service `dbt_cloud`: Your dbt Cloud service token.
+	- Service `dbt_cloud`: Your dbt platform service token.
 	- Service `dcl_logistics`: Your DCL Logistics API key.
 	- Service `delighted`: API Key for your Delighted account
 	- Service `destini`: Your Destini API Key.
@@ -478,6 +490,7 @@ Read-Only:
 	- Service `fathom`: Your Fathom API key.
 	- Service `fireflies`: Your Fireflies API key.
 	- Service `firehydrant`: Your FireHydrant API key.
+	- Service `fireworks_ai`: Your Fireworks AI API key.
 	- Service `float`: Your Float API key.
 	- Service `forj_community`: Your Forj Community API key.
 	- Service `fourkites`: Your FourKites API key.
@@ -537,16 +550,18 @@ Read-Only:
 	- Service `malomo`: Your Malomo API key.
 	- Service `mambu`: Your Mambu API key.
 	- Service `mandrill`: Your Mandrill API key.
-	- Service `maxio_chargify`: Enter Your API Key.
+	- Service `maxio_chargify`: Your Maxio Chargify API key.
 	- Service `messagebird`: Your MessageBird API key.
 	- Service `mollie`: Your Mollie API key.
 	- Service `moloco`: Your Moloco api_key
 	- Service `mountain`: Your MNTN API key.
 	- Service `myosh`: Your myosh API key.
+	- Service `odoo`: Your Odoo API key.
 	- Service `okendo`: Your Okendo API key.
 	- Service `ometria`: Your Ometria API Key.
 	- Service `oncehub`: Your OnceHub API key.
-	- Service `openai`: Your OpenAI Admin API key.
+	- Service `openai`: Your OpenAI Platform Admin API key.
+	- Service `openai_ads_reports`: Retrieve from your OpenAI Ads dashboard (**Settings**  **API keys**). Keys are scoped to a single ad account.
 	- Service `openai_compliance_platform`: Your OpenAI Compliance Platform API key.
 	- Service `ordergroove`: Your Ordergroove API key.
 	- Service `ordway`: Your Ordway API key.
@@ -636,9 +651,9 @@ Read-Only:
 	- Service `zingtree`: Your Zingtree API key.
 	- Service `zip`: Your Zip API key.
 - `api_key_2` (String, Sensitive) Field usage depends on `service` value: 
-	- Service `openai`: The project-specific API key for the OpenAI Platform project whose data you want to sync.
+	- Service `openai`: The API key for the OpenAI Platform project whose data you want to sync.
 - `api_key_3` (String, Sensitive) Field usage depends on `service` value: 
-	- Service `openai`: The API key scoped to `codex.enterprise.analytics.read` for syncing Codex Enterprise Analytics data from a specific ChatGPT workspace.
+	- Service `openai`: Your ChatGPT Admin key for syncing Codex Enterprise Analytics API and Compliance Platform data.
 - `api_key_api_secret` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `revel`: Your Revel Systems API Key and API Secret.
 - `api_keys` (Set of String) Field usage depends on `service` value: 
@@ -646,7 +661,9 @@ Read-Only:
 - `api_password` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `duoplane`: Your Duoplane API password.
 - `api_quota` (Number) Field usage depends on `service` value: 
-	- Service `marketo`: Allowed number of API requests to Marketo instance per day, the default value is 10000.
+	- Service `marketo`: Allowed number of API requests to Marketo instance per day. Leave blank to not limit the number of API requests.
+- `api_rate_limit_tier` (String) Field usage depends on `service` value: 
+	- Service `tiktok_organic_app`: The API rate limit tier approved for your TikTok developer app. Select Basic unless TikTok has approved a higher tier, otherwise syncs may fail with rate-limit errors.
 - `api_read_access_token` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `the_movie_database`: Your The Movie Database API read access token.
 - `api_requests_per_minute` (Number) Field usage depends on `service` value: 
@@ -730,6 +747,7 @@ Read-Only:
 	- Service `sensor_tower`: Your Sensor Tower API token.
 	- Service `sentry`: Your Sentry auth token.
 	- Service `sevdesk`: Your sevdesk API token.
+	- Service `sierra`: Your Sierra Admin API bearer token.
 	- Service `simplecast`: Your Simplecast API token.
 	- Service `smartsheet`: API token generated from your Smartsheet account.
 	- Service `snyk`: Your Snyk API token.
@@ -776,6 +794,7 @@ Read-Only:
 - `app_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `loopio`: Your Loopio App Key.
 	- Service `servicetitan`: Your ServiceTitan app key.
+	- Service `tiktok_shop_partner_center`: Your TikTok Shop Partner Center app key.
 	- Service `yotpo`: Your Yotpo app key.
 	- Service `yotpo_app`: Your Yotpo App key.
 - `app_level` (String) Field usage depends on `service` value: 
@@ -785,6 +804,7 @@ Read-Only:
 - `app_secret` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `rokt`: Your Rokt app secret.
 	- Service `samsara`: App secret for your OAuth 2.0 app.
+	- Service `tiktok_shop_partner_center`: Your TikTok Shop Partner Center app secret.
 - `app_secret_token` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `economic`: Your E-conomic X-AppSecretToken goes here.
 - `app_specific_password` (String, Sensitive) Field usage depends on `service` value: 
@@ -795,18 +815,66 @@ Read-Only:
 	- Service `shopify`: App store url of your app
 - `append_file_option` (String) Field usage depends on `service` value: 
 	- Service `aws_cost_report`: If you know that the source completely overwrites the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `azure_blob_storage`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `box`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `dropbox`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `email`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `ftp`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `gcs`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `google_drive`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
+	- Service `azure_blob_storage`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `box`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `dropbox`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `email`: Defines how files are loaded and which primary key is used.
+
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, `_modified`, and `_directory`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `ftp`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `gcs`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `google_drive`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
 	- Service `kinesis`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `s3`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `s3_compatible_storage`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `sftp`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
-	- Service `share_point`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
+	- Service `local_file_system`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `s3`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `s3_compatible_storage`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `sftp`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
+	- Service `share_point`: Defines how files are loaded and which primary key is used.
+
+- `upsert_file`: Use this option when each file contains only new data. Fivetran upserts rows using the composite primary key `_file` and `_line`.
+- `append_file`: Use this option when files contain both existing and new data or are updated periodically, and you want to retain file history. Fivetran upserts rows using the composite primary key `_file`, `_line`, and `_modified`.
+- `upsert_file_with_primary_keys`: Use this option when files contain a mix of old and new data or are updated periodically, and you want to keep only the latest version of each record. After creating the connection, choose the primary key columns. For more information, see our [custom primary key setup tutorial](https://fivetran.com/docs/developer-resources/rest-api/tutorials/primary-key-selection-file-connectors).
 	- Service `wasabi_cloud_storage`: If you know that the source completely over-writes the same file with new data, you can append the changes instead of upserting based on filename and line number.
 - `application_id` (String) Field usage depends on `service` value: 
 	- Service `algolia`: Your Algolia application ID.
@@ -818,8 +886,14 @@ Read-Only:
 	- Service `partnerize`: Your Partnerize user application key.
 - `application_name` (String) Field usage depends on `service` value: 
 	- Service `db2z`: The application name used to generate an RACF PassTicket for user authentication. Specify only when `authentication_method` is `LEGACY_PASS_TICKET` or `ENHANCED_PASS_TICKET`.
+- `application_path` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Path to the CDA application folder relative to the bucket root. Do not include the deployment timestamp folder. Fivetran automatically identifies the active deployment and follows it when Guidewire redeploys CDA.
 - `apps` (Set of String) Field usage depends on `service` value: 
 	- Service `itunes_connect`: Specific apps to sync. Must be populated if `app_sync_mode` is set to `SpecificApps`.
+- `archive_azure_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Azure Blob Storage archive settings. Used when `archive_storage_option` is `AZURE`. (see [below for nested schema](#nestedatt--config--archive_azure_credential))
+- `archive_gcs_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Google Cloud Storage archive settings. Used when `archive_storage_option` is `GCS`. (see [below for nested schema](#nestedatt--config--archive_gcs_credential))
 - `archive_log_format` (String) Field usage depends on `service` value: 
 	- Service `oracle_hva`: Archive log format.
 	- Service `oracle_sap_hva`: Archive log format.
@@ -834,19 +908,23 @@ Read-Only:
 	- Service `sql_server_sap_ecc_hva`: Directory where archive logs are located
 - `archive_pattern` (String) Field usage depends on `service` value: 
 	- Service `aws_cost_report`: Optional. Files inside of compressed archives with filenames matching this regular expression will be synced.
-	- Service `azure_blob_storage`: Files inside compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `box`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `dropbox`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `email`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `ftp`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `gcs`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `google_drive`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
+	- Service `azure_blob_storage`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `box`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `dropbox`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `email`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `ftp`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `gcs`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `google_drive`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
 	- Service `kinesis`: Optional. Files inside of compressed archives with filenames matching this regular expression will be synced.
-	- Service `s3`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `s3_compatible_storage`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `sftp`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `share_point`: Files inside of compressed archives with filenames matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
+	- Service `s3`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `s3_compatible_storage`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `sftp`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
+	- Service `share_point`: Files inside compressed archives with filenames matching this regular expression will be synced. This field is unavailable for connections created on or after December 8, 2026.
 	- Service `wasabi_cloud_storage`: Files inside compressed archives with filenames matching this regular expression will be synced.
+- `archive_s3_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Amazon S3 archive settings. Used when `archive_storage_option` is `S3`. (see [below for nested schema](#nestedatt--config--archive_s3_credential))
+- `archive_storage_option` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Where the archive bucket lives. Supported values: S3, AZURE, GCS. Default value: `S3`.
 - `are_soap_credentials_provided` (Boolean) Field usage depends on `service` value: 
 	- Service `marketo`: Marketo SOAP credentials provided.
 - `asb_ip` (String) Field usage depends on `service` value: 
@@ -864,6 +942,7 @@ Read-Only:
 	- Service `oracle`: ASM staging directory path. Required when the ASM option is enabled.
 	- Service `oracle_ebs`: ASM staging directory path. Required when the ASM option is enabled.
 	- Service `oracle_rac`: ASM staging directory path. Required when the ASM option is enabled.
+	- Service `sap_oracle`: ASM staging directory path. Required when the ASM option is enabled.
 - `asm_tns` (String) Field usage depends on `service` value: 
 	- Service `oracle_hva`: ASM TNS.
 	- Service `oracle_sap_hva`: ASM TNS.
@@ -889,6 +968,7 @@ Read-Only:
 - `auth_header_key` (String) Field usage depends on `service` value: 
 	- Service `webhooks`: Set if you use HMAC/token-based auth methods. This is used to retrieve a key in headers
 - `auth_method` (String) Field usage depends on `service` value: 
+	- Service `apple_search_ads`: The authentication method to use. Can be either `ApiUser` or `OAuth`. If omitted, `ApiUser` is used by default. `OAuth` requires authorization with Sign in with Apple in the Fivetran dashboard or Connect Card.
 	- Service `aurora`: Database authentication method
 	- Service `aurora_postgres`: Database authentication method
 	- Service `azure_blob_storage`: Authentication Method
@@ -909,8 +989,9 @@ Read-Only:
 	- Service `mysql`: Database authentication method
 	- Service `mysql_azure`: Database authentication method
 	- Service `mysql_rds`: Database authentication method
-	- Service `postgres`: Database authentication method
+	- Service `postgres`: Database authentication method. Use `PASSWORD` for database password authentication, `ENTRA_ID` for Azure Database for PostgreSQL flexible server, `CLIENT_CERTIFICATE` for Google Cloud SQL for PostgreSQL or Heroku Private or Shield instances, or `AWS_IAM` for Amazon RDS for PostgreSQL or Amazon Aurora PostgreSQL.
 	- Service `postgres_rds`: Database authentication method
+	- Service `sftp`: The authentication method to use. Supported values: `PASSWORD`, `FIVETRAN_MANAGED_KEYPAIR`, `CUSTOMER_SUPPLIED_KEYPAIR`.
 	- Service `sql_server_hva`: Authentication Method
 	- Service `sql_server_sap_ecc_hva`: Authentication Method
 	- Service `webhooks`: The authentication mechanism you want to use
@@ -931,33 +1012,48 @@ Read-Only:
 - `auth_type` (String) Field usage depends on `service` value: 
 	- Service `360learning`: Your 360Learning auth type.
 	- Service `adobe_commerce`: Your Adobe Commerce auth type.
+	- Service `adobe_workfront`: The authentication method you want to use for your connection. Possible values: `workfront_oauth2`, `adobe_developer_console`.
 	- Service `airtable`: Type of authentication being used by connector
 	- Service `amqp`: Authentication method (BasicAuth or MutualTLS).
 	- Service `aws_cost_report`: Access approach
+	- Service `azure_event_hub`: Authentication type: `CONNECTION_STRING`, `SERVICE_PRINCIPAL_SECRET` or `SERVICE_PRINCIPAL_CERTIFICATE`. Defaults to `CONNECTION_STRING`.
 	- Service `azure_service_bus`: The authentication mode to access the topic
+	- Service `double_click_campaign_manager`: Authentication used by client to authenticate with google
+	- Service `double_click_publishers`: Authentication used by client to authenticate with google
 	- Service `dynamics_365`: Authentication mechanism. Either one of `OAUTH2`, or `SERVICE_PRINCIPAL`. Default value `OAUTH2`
 	- Service `gcs`: Authorization type. Required for storage bucket authentication.
+	- Service `google_ads`: Authentication used by client to authenticate with google
+	- Service `google_analytics_4`: Authentication used by client to authenticate with google
+	- Service `google_display_and_video_360`: Authentication used by client to authenticate with google
+	- Service `google_search_ads_360`: Authentication used by client to authenticate with google
+	- Service `google_search_console`: Authentication used by client to authenticate with google
 	- Service `google_sheets`: The `OAuth` value must be specified for this type of authorization.
-	- Service `guidewire_cloud_data_access`: Access approach. Supported values: IAM_ROLE, ACCESS_KEY, PUBLIC_BUCKET.
+	- Service `guidewire_cloud_data_access`: Access approach. Supported values: ACCESS_KEY, IAM_ROLE. Default value: `ACCESS_KEY`.
+	- Service `impact`: Your Impact Brand auth type.
 	- Service `jira`: Authorization type.
 	- Service `mixpanel`: Authentication Method
-	- Service `pardot`: Authenticate using OAuth or HTTP Basic
-	- Service `pardot_sandbox`: Authenticate using OAuth or HTTP Basic
+	- Service `pardot`: Authenticate using OAuth, HTTP Basic, or External Client App
+	- Service `pardot_sandbox`: Authenticate using OAuth, HTTP Basic, or External Client App
 	- Service `qualtrics`: Type of authentication being used by connector
 	- Service `s3`: Access approach
 	- Service `s3_compatible_storage`: Access approach
 	- Service `samsara`: The authentication method you want to use for your connection.
+	- Service `shiphero`: Your ShipHero authentication method. Defaults to `username_password`. Use `refresh_token` to provide a token generated in ShipHero.
 	- Service `ukg_pro_workforce_management`: The authentication method you want to use for your connection.
 	- Service `upland`: Authentication method you want to use for your connection.
 	- Service `wasabi_cloud_storage`: The Wasabi Cloud Storage Access approach. Required for connector creation. Default value: `ACCESS_KEY`.
 	- Service `younium`: The authentication method you want to use for your connection.
+	- Service `zendesk_workforce_management`: The authentication method you want to use for your connection: API token or OAuth 2.0
 - `auth_url_region` (String) Field usage depends on `service` value: 
 	- Service `amazon_dsp`: Your Amazon DSP auth grant URL region.
 - `authentication_method` (String) Field usage depends on `service` value: 
 	- Service `adobe_analytics`: Authentication Method
+	- Service `asana`: The authentication method to use. Can be either `OAUTH` or `PERSONAL_ACCESS_TOKEN`.
 	- Service `db2z`: User authentication method. Supported values:`PASSWORD`- Authenticate with the database server using an RACF user ID and password. If the parameter is omitted, `PASSWORD` is used by default. `LEGACY_PASS_TICKET`- Authenticate with the database server using an RACF user ID and legacy PassTicket. `ENHANCED_PASS_TICKET`- Authenticate with the database server using an RACF user ID and an enhanced PassTicket. Enhanced PassTickets are more secure than legacy PassTickets.
 	- Service `elastic_cloud`: The authentication method used to connect to your cluster. Supported values: `BASICAUTH` (default), `APIKEY`.
+	- Service `elastic_cloud_serverless`: The authentication method used to connect to your cluster. Supported values: `BASICAUTH` (default), `APIKEY`.
 	- Service `es_self_hosted`: The authentication method used to connect to your cluster.
+	- Service `facebook_pages`: The authentication method to use for the Facebook Pages connector. Possible values: `USER_ACCESS` (OAuth-based user access, default) or `SYSTEM_TOKEN` (System User Token).
 	- Service `gainsight_customer_success`: The authentication method to use. Can be either OAUTH or API_KEY.
 	- Service `opendistro`: The authentication method used to connect to your cluster.
 	- Service `opensearch`: The authentication method used to connect to your cluster.
@@ -970,6 +1066,7 @@ Read-Only:
 - `authorization_method` (String)
 - `authorization_url` (String) Field usage depends on `service` value: 
 	- Service `tiktok_organic`: The authorization URL of the app registered in your TikTok developer account.
+	- Service `tiktok_shop_partner_center`: Your TikTok Shop Partner Center authorization URL.
 	- Service `workday`: Authorization URL
 - `aws_credentials` (Attributes) Field usage depends on `service` value: 
 	- Service `amplitude`: Amazon S3 Credentials
@@ -980,6 +1077,9 @@ Read-Only:
 	- Service `magento_mysql_rds`: The AWS region code for your RDS instance. Required if the authentication method is `AWS_IAM`.
 	- Service `maria_rds`: The AWS region code for your RDS instance. Required if the authentication method is `AWS_IAM`.
 	- Service `mysql_rds`: The AWS region code for your RDS instance. Required if the authentication method is `AWS_IAM`.
+	- Service `postgres`: The AWS region code for your RDS instance or Aurora cluster. Required if the authentication method is `AWS_IAM`.
+- `azure_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `email`: Configuration for Azure Blob storage. (see [below for nested schema](#nestedatt--config--azure_credential))
 - `azure_credentials` (Attributes) Field usage depends on `service` value: 
 	- Service `pendo`: Configuration for Azure Blob Storage (see [below for nested schema](#nestedatt--config--azure_credentials))
 - `backint_configuration_path` (String)
@@ -1038,7 +1138,9 @@ Read-Only:
 	- Service `salesforce`: (Optional) The custom Salesforce domain. Make sure that the `base_url` starts with `https://`.
 	- Service `salesforce_sandbox`: (Optional) The custom Salesforce domain. Make sure that the `base_url` starts with `https://`.
 	- Service `sevdesk`: The base URL for the sevdesk API, without the protocol prefix.
+	- Service `sierra`: The base URL for the Sierra API.
 	- Service `stickyio`: Your sticky.io base URL .
+	- Service `threads`: Your Threads API base URL, without https://.
 	- Service `veeva_vault`: Base URL of your Veeva Vault instance
 	- Service `veevavault`: Your Veeva Vault base URL.
 	- Service `vitally`: Your Vitally base URL.
@@ -1065,6 +1167,12 @@ Read-Only:
 	- Service `webhooks`: The blob SAS URL of your Azure container. Required if `bucket_service` is set to `AZURE`.
 - `blockchain` (String) Field usage depends on `service` value: 
 	- Service `rarible`: Your Rarible Blockchain.
+- `blr_windows_auth_server_certificate` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `sql_server_hva`: (Optional) PEM certificate of the Windows Auth gRPC server used to verify the server's identity. Only needed to migrate this connector to the Windows Auth Server.
+	- Service `sql_server_sap_ecc_hva`: (Optional) PEM certificate of the Windows Auth gRPC server used to verify the server's identity. Only needed to migrate this connector to the Windows Auth Server.
+- `blr_windows_auth_server_grpc_port` (Number) Field usage depends on `service` value: 
+	- Service `sql_server_hva`: (Optional) Port of the Windows Auth gRPC server. Only needed to migrate this connector to the Windows Auth Server.
+	- Service `sql_server_sap_ecc_hva`: (Optional) Port of the Windows Auth gRPC server. Only needed to migrate this connector to the Windows Auth Server.
 - `brand_id` (String) Field usage depends on `service` value: 
 	- Service `oracle_moat_analytics`: Your Oracle Moat Analytics Brand ID.
 - `breakdowns` (Set of String) Field usage depends on `service` value: 
@@ -1096,19 +1204,22 @@ Read-Only:
 	- Service `reddit_ads`: Specific Accounts to sync.  Must be populated if `sync_mode` is set to `SpecificAccounts`.
 - `business_category` (String) Field usage depends on `service` value: 
 	- Service `tiktok_organic_app`: The TikTok business category whose data you want to sync.
+- `business_category_tiktok_organic_app` (Set of String) Field usage depends on `service` value: 
+	- Service `tiktok_organic_app`: The TikTok business category whose data you want to sync.
 - `business_id` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `birdeye`: Your Birdeye Business ID.
 - `business_unit` (String) Field usage depends on `service` value: 
 	- Service `deposco`: Your Deposco business unit.
 - `business_unit_id` (String) Field usage depends on `service` value: 
-	- Service `pardot`: Business Unit Id
-	- Service `pardot_sandbox`: Business Unit Id
+	- Service `pardot`: Business Unit ID
+	- Service `pardot_sandbox`: Business Unit ID
 - `calendly_plan` (String) Field usage depends on `service` value: 
 	- Service `calendly`: Your Calendly Plan.
 - `campaign_query_lookback_window_in_days` (Number) Field usage depends on `service` value: 
 	- Service `sailthru`: The number of days to look back for campaign query data during incremental syncs. Valid range: 2-90. Default: 60.
 - `capture_deletes` (Boolean) Field usage depends on `service` value: 
 	- Service `elastic_cloud`: Whether to capture hard deletes, meaning source documents removed from the index. Set to false to skip hard-delete detection, which may improve connector performance for sources that do not hard-delete documents. This does not affect source-level soft-delete fields; those fields sync as ordinary document updates. If you re-enable delete capture later, resync the affected tables to rebuild an accurate delete baseline. Default value: true.
+	- Service `elastic_cloud_serverless`: Whether to capture hard deletes, meaning source documents removed from the index. Set to false to skip hard-delete detection, which may improve connector performance for sources that do not hard-delete documents. This does not affect source-level soft-delete fields; those fields sync as ordinary document updates. If you re-enable delete capture later, resync the affected tables to rebuild an accurate delete baseline. Default value: true.
 	- Service `es_self_hosted`: Whether to capture hard deletes, meaning source documents removed from the index. Set to false to skip hard-delete detection, which may improve connector performance for sources that do not hard-delete documents. This does not affect source-level soft-delete fields; those fields sync as ordinary document updates. If you re-enable delete capture later, resync the affected tables to rebuild an accurate delete baseline. Default value: true.
 	- Service `firebase`: Whether to capture document deletions from Firestore. Set to false to disable delete capture, which may improve connector performance. Default value: true.
 	- Service `opendistro`: Whether to capture hard deletes, meaning source documents removed from the index. Set to false to skip hard-delete detection, which may improve connector performance for sources that do not hard-delete documents. This does not affect source-level soft-delete fields; those fields sync as ordinary document updates. If you re-enable delete capture later, resync the affected tables to rebuild an accurate delete baseline. Default value: true.
@@ -1119,14 +1230,17 @@ Read-Only:
 	- Service `oracle`: Optional: CDB database name for TDE-encrypted containerized databases.
 	- Service `oracle_ebs`: Optional: CDB database name for TDE-encrypted containerized databases.
 	- Service `oracle_rac`: Optional: CDB database name for TDE-encrypted containerized databases.
+	- Service `sap_oracle`: Optional: CDB database name for TDE-encrypted containerized databases.
 - `cdb_password` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `oracle`: Optional: Password for the CDB user.
 	- Service `oracle_ebs`: Optional: Password for the CDB user.
 	- Service `oracle_rac`: Optional: Password for the CDB user.
+	- Service `sap_oracle`: Optional: Password for the CDB user.
 - `cdb_user` (String) Field usage depends on `service` value: 
 	- Service `oracle`: Optional: CDB user for TDE-encrypted containerized databases.
 	- Service `oracle_ebs`: Optional: CDB user for TDE-encrypted containerized databases.
 	- Service `oracle_rac`: Optional: CDB user for TDE-encrypted containerized databases.
+	- Service `sap_oracle`: Optional: CDB user for TDE-encrypted containerized databases.
 - `certificate` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `anaplan`: The contents of your PEM certificate file. Must be populated if `auth_mode` is set to `Certificate`.
 	- Service `db2z`: Db2 for z/OS host certificate
@@ -1138,7 +1252,8 @@ Read-Only:
 - `click_attribution_window` (String) Field usage depends on `service` value: 
 	- Service `facebook`: Time period to attribute conversions based on clicks. [Possible click_attribution_window values](https://fivetran.com/docs/applications/facebook-ad-insights/api-config#clickattributionwindow).
 	- Service `pinterest_ads`: The number of days to use as the conversion attribution window for a 'click' action.
-- `client` (String)
+- `client` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The SAP NetWeaver client. Required when `sapConnectionMode` is `NETWEAVER`.
 - `client_cert` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `apache_kafka`: Kafka client certificate.
 	- Service `heroku_kafka`: Heroku Kafka client certificate. Required for `TLS` security protocol.
@@ -1151,6 +1266,8 @@ Read-Only:
 	- Service `share_point`: `Client Certificate` of your Microsoft client application.
 - `client_certificate_private_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `share_point`: `Certificate Private Key` of your Microsoft client application.
+- `client_certificate_private_key_passphrase` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `share_point`: `Certificate Private Key Passphrase` of your Microsoft client application.
 - `client_host` (String) Field usage depends on `service` value: 
 	- Service `ceridian_dayforce`: Your Ceridian Dayforce client host.
 - `client_id` (String, Sensitive) Field usage depends on `service` value: 
@@ -1159,11 +1276,12 @@ Read-Only:
 	- Service `adform`: Your Adform client ID.
 	- Service `adobe_analytics`: Client ID from the OAuth Server-to-Server credentials of your Adobe Project.
 	- Service `adobe_experience_platform`: Your Adobe Experience Platform client ID.
-	- Service `adobe_workfront`: Your Adobe Workfront client ID.
+	- Service `adobe_workfront`: The client ID of your Adobe Developer Console credential or Workfront OAuth2 application.
 	- Service `adp_workforce_now`: Your ADP Client ID.
 	- Service `akamai`: Your Akamai client ID.
 	- Service `akeneo`: Your Akeneo client ID.
 	- Service `alation`: Client ID of the OAuth client application registered in Alation for this connection.
+	- Service `amazon_appstore_reporting`: Your Amazon Appstore Reporting client ID.
 	- Service `auth0`: Your Auth0 client ID.
 	- Service `autodesk_bim_360`: Your Autodesk BIM 360 & Construction Cloud client ID.
 	- Service `bigin_by_zoho_crm`: Your Bigin by Zoho CRM Client Id
@@ -1222,6 +1340,7 @@ Read-Only:
 	- Service `jama_software`: Your Jama Software client ID.
 	- Service `jibble`: Your Jibble client ID.
 	- Service `khoros_communities`: Your Khoros Communities client ID.
+	- Service `kyriba`: Your Kyriba client ID.
 	- Service `learn_amp`: Your Learn Amp client ID.
 	- Service `looker_source`: Your Looker client ID.
 	- Service `marketo`: Marketo REST API Client Id.
@@ -1274,6 +1393,7 @@ Read-Only:
 	- Service `swoogo`: Your Swoogo client Id.
 	- Service `taboola`: The Taboola client ID.
 	- Service `talkdesk`: The Client ID of your OAuth Client
+	- Service `threads`: Your Threads app ID.
 	- Service `tive`: Your Tive client ID.
 	- Service `toast`: Your Toast client ID.
 	- Service `trelica`: Your Trelica client ID.
@@ -1293,6 +1413,7 @@ Read-Only:
 	- Service `yougov_sport`: Your Yougov Sport client ID.
 	- Service `younium`: Client ID of the personal access token you want to use to generate the JWT token. Use this parameter only if you want the connection to authenticate using a JWT token.
 	- Service `zendesk_chat`: Your Zendesk client ID.
+	- Service `zendesk_workforce_management`: Your Zendesk Workforce Management client ID.
 	- Service `zoho_books`: Your Zoho Books Client ID.
 	- Service `zoho_campaigns`: Your Zoho Campaigns Client ID.
 	- Service `zoho_desk`: Your Zoho Desk Client Id.
@@ -1354,11 +1475,12 @@ Read-Only:
 	- Service `adform`: Your Adform client secret.
 	- Service `adobe_analytics`: Client Secret from the OAuth Server-to-Server credentials of your Adobe Project.
 	- Service `adobe_experience_platform`: Your Adobe Experience Platform client secret.
-	- Service `adobe_workfront`: Your Adobe Workfront client secret.
+	- Service `adobe_workfront`: The client secret of your Adobe Developer Console credential or Workfront OAuth2 application.
 	- Service `adp_workforce_now`: Your ADP Client Secret.
 	- Service `akamai`: Your Akamai client secret.
 	- Service `akeneo`: Your Akeneo client secret.
 	- Service `alation`: Client secret of the OAuth client application registered in Alation for this connection.
+	- Service `amazon_appstore_reporting`: Your Amazon Appstore Reporting client secret.
 	- Service `auth0`: Your Auth0 client secret.
 	- Service `autodesk_bim_360`: Your Autodesk BIM 360 & Construction Cloud client secret.
 	- Service `bigin_by_zoho_crm`: Your Bigin by Zoho CRM Client Secret
@@ -1412,6 +1534,7 @@ Read-Only:
 	- Service `jama_software`: Your Jama Software client secret.
 	- Service `jibble`: Your Jibble client secret.
 	- Service `khoros_communities`: Your Khoros Communities client secret.
+	- Service `kyriba`: Your Kyriba client secret.
 	- Service `learn_amp`: Your Learn Amp client secret.
 	- Service `looker_source`: Your Looker client secret.
 	- Service `marketo`: Marketo REST API Client Secret.
@@ -1460,6 +1583,7 @@ Read-Only:
 	- Service `taboola`: The Taboola client secret.
 	- Service `talkdesk`: The Client Secret of your OAuth Client
 	- Service `thinkific`: Your Thinkific client secret.
+	- Service `threads`: Your Threads app secret.
 	- Service `tive`: Your Tive client secret.
 	- Service `toast`: Your Toast client secret.
 	- Service `trelica`: Your Trelica client secret.
@@ -1477,6 +1601,7 @@ Read-Only:
 	- Service `yahoo_display_ads_on_yahoo_japan`: Your Yahoo Display Ads on Yahoo Japan client secret.
 	- Service `younium`: Secret key of the personal access token you want to use to generate the JWT token. Use this parameter only if you want the connection to authenticate using a JWT token.
 	- Service `zendesk_chat`: Your Zendesk client secret.
+	- Service `zendesk_workforce_management`: Your Zendesk Workforce Management client secret.
 	- Service `zoho_books`: Your Zoho Books Client Secret.
 	- Service `zoho_campaigns`: Your Zoho Campaigns Client Secret.
 	- Service `zoho_desk`: Your Zoho Desk Client secret.
@@ -1485,6 +1610,8 @@ Read-Only:
 	- Service `zoho_recruit`: Your Zoho Recruit client secret.
 	- Service `zuora`: Zuora Client Secret.
 	- Service `zuora_sandbox`: Zuora Client Secret.
+- `cloud_storage_option` (String) Field usage depends on `service` value: 
+	- Service `email`: Choose where Fivetran stores your attachments. Default value: `FIVETRAN`.
 - `cloud_storage_type` (String) Field usage depends on `service` value: 
 	- Service `braze`: Cloud storage type Braze Current is connected to.
 - `collection_address` (String) Field usage depends on `service` value: 
@@ -1501,6 +1628,8 @@ Read-Only:
 	- Service `business_central`: List of companies to sync
 - `company` (String) Field usage depends on `service` value: 
 	- Service `ordway`: Your Ordway company name.
+- `company_api_token` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `pennylane`: Your Pennylane company API token
 - `company_id` (String) Field usage depends on `service` value: 
 	- Service `360learning`: Your 360Learning company ID.
 	- Service `cube`: Your Cube company ID.
@@ -1520,6 +1649,8 @@ Read-Only:
 	- Service `concur`: The SAP Concur Company Request Token
 - `company_uuid` (String) Field usage depends on `service` value: 
 	- Service `concur`: The SAP Concur Company UUID
+- `component_qualifiers` (String) Field usage depends on `service` value: 
+	- Service `sonarqube`: Comma-separated SonarQube component qualifiers to sync. Defaults to `TRK,VW,APP,SVW`.
 - `compression` (String) Field usage depends on `service` value: 
 	- Service `aws_cost_report`: If your files are compressed, but do not have extensions indicating the compression method, you can force them to be uncompressed according to the selected compression algorithm. Leave the value as infer if your files are saved with the correct compression extensions.
 	- Service `azure_blob_storage`: The secrets that should be passed to the function at runtime.
@@ -1530,6 +1661,7 @@ Read-Only:
 	- Service `gcs`: The secrets that should be passed to the function at runtime.
 	- Service `google_drive`: The compression format is used to let Fivetran know that even files without a compression extension should be decompressed using the selected compression format.
 	- Service `kinesis`: If your files are compressed, but do not have extensions indicating the compression method, you can force them to be uncompressed according to the selected compression algorithm. Leave the value as infer if your files are saved with the correct compression extensions.
+	- Service `local_file_system`: The compression format is used to let Fivetran know that even files without a compression extension should be decompressed using the selected compression format.
 	- Service `s3`: The compression format is used to let Fivetran know that even files without a compression extension should be decompressed using the selected compression format.
 	- Service `s3_compatible_storage`: The compression format is used to let Fivetran know that even files without a compression extension should be decompressed using the selected compression format.
 	- Service `sftp`: The secrets that should be passed to the function at runtime.
@@ -1553,11 +1685,12 @@ Read-Only:
 	- Service `azure_blob_storage`: Connection Method. Possible values:  `DIRECT`: Fivetran will connect directly to your storage container, `SSH_TUNNEL`: Fivetran will connect to your storage container using a host machine (commonly used for VPN connections), `PRIVATE_LINK`: Fivetran will connect to your storage container using PrivateLink.
 	- Service `azure_function`: Connection Method. Possible values:  `DIRECT`: Fivetran will connect directly to your function, `PRIVATE_LINK`: Fivetran will connect to your storage container using PrivateLink.
 	- Service `azure_service_bus`: The connection method
+	- Service `ftp`: The method used to connect to your FTP server. Use `DIRECT` to connect directly, or `PROXY_AGENT` to connect via a Fivetran Proxy Agent.
 	- Service `sftp`: The connection method used to connect to SFTP Server.
 - `connection_name` (String) Field usage depends on `service` value: 
 	- Service `appsflyer`: Your Data Locker Connection Name. Default value: `data-locker-hourly/
 - `connection_string` (String, Sensitive) Field usage depends on `service` value: 
-	- Service `azure_blob_storage`: The blob storage container connection string.
+	- Service `azure_blob_storage`: Connect using a SAS URL or connection string. The SAS determines whether Fivetran can access the storage account or only the specified container
 	- Service `azure_event_hub`: Connection string of the Event Hub Namespace you want to sync.
 	- Service `azure_service_bus`: The connection string used for authentication. Required if the authentication type is `ConnectionString` 
 	- Service `microsoft_dynamics_365_fno`: The blob storage container's connection string.
@@ -1581,10 +1714,11 @@ Read-Only:
 	- Service `db2i_sap_hva`: Possible values:`SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`.
 	- Service `db2luw`: Possible values:`SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and the following parameter's values are specified: `tunnel_host`, `tunnel_port`, `tunnel_user`.
 	- Service `db2z`: Possible values: `Directly`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
-	- Service `documentdb`: Possible values:`SshTunnel`, `PrivateLink` . `SshTunnel` is used as a value if this parameter is omitted in the request and the following parameter's values are specified: `tunnel_host`, `tunnel_port`, `tunnel_user`.
+	- Service `documentdb`: Possible values: `SshTunnel`, `PrivateLink`, `ProxyAgent`. `SshTunnel` is used as a value if this parameter is omitted in the request and the following parameter's values are specified: `tunnel_host`, `tunnel_port`, `tunnel_user`.
 	- Service `dynamics_365_fo`: Possible values: `Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
 	- Service `ehr`: Possible values: `Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
 	- Service `elastic_cloud`: Possible values:`Directly`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
+	- Service `elastic_cloud_serverless`: Possible values:`Directly`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
 	- Service `email`: Connection method. Default value: `Directly`.
 	- Service `epic_clarity`: Possible values: `Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
 	- Service `es_self_hosted`: Possible values:`Directly`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
@@ -1623,6 +1757,8 @@ Read-Only:
 	- Service `redshift_db`: Directly or Private Link
 	- Service `s3`: Connection method. Default value: `Directly`.
 	- Service `sap_hana`: Possible values:`Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
+	- Service `sap_odata`: Possible values: `Directly`, `ProxyAgent`, `PrivateLink`.
+	- Service `sap_oracle`: Possible values:`Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used if this parameter is omitted and any of these parameters is provided: `tunnel_host`, `tunnel_port`, or `tunnel_user`. If the parameter is omitted  and none of those tunnel parameters are specified, `Directly` is used.
 	- Service `sap_s4hana`: Connection Method
 	- Service `snowflake_db`: Directly or Private Link
 	- Service `sql_server`: Possible values: `Directly`, `PrivateLink`, `SshTunnel`. `SshTunnel` is used as a value if this parameter is omitted in the request and any of the following parameter's values is specified: `tunnel_host`, `tunnel_port`, `tunnel_user`. Otherwise, `Directly` is used as a value if the parameter is omitted.
@@ -1640,6 +1776,7 @@ Read-Only:
 - `consumer_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `netsuite_suiteanalytics`: Consumer Key
 	- Service `odoo`: Your Odoo consumer key.
+	- Service `odoo_synconics`: Consumer key of the OAuth application that you want the connection to use for authentication.
 	- Service `twitter`: API Key of your app
 	- Service `twitter_ads`: The Twitter App consumer key.
 	- Service `woocommerce`: Your WooCommerce Consumer key.
@@ -1648,6 +1785,7 @@ Read-Only:
 - `consumer_secret` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `netsuite_suiteanalytics`: Consumer Secret
 	- Service `odoo`: Your Odoo consumer secret.
+	- Service `odoo_synconics`: Consumer secret of the OAuth application that you want the connection to use for authentication.
 	- Service `twitter`: API Secret of your app
 	- Service `twitter_ads`: The Twitter App consumer secret.
 	- Service `woocommerce`: Your WooCommerce Consumer secret.
@@ -1670,9 +1808,12 @@ Read-Only:
 	- Service `pinterest_ads`: The date that the user interacted with the ad OR completed a conversion event.
 - `conversion_window_size` (Number) Field usage depends on `service` value: 
 	- Service `google_ads`: A period of time in days during which a conversion is recorded.
-- `convert_dats_type_to_date` (Boolean)
+- `convert_dats_type_to_date` (Boolean) Field usage depends on `service` value: 
+	- Service `sap_oracle`: (Immutable) Whether SAP DATS columns are coerced to LocalDate on newly added tables. When false, DATS columns stay String. Cannot be changed after Save & Test. Default value: `true`.
 - `country` (String) Field usage depends on `service` value: 
 	- Service `sistrix`: Your SISTRIX country code.
+- `crawl_id` (String) Field usage depends on `service` value: 
+	- Service `sierra`: The ID of a Sierra knowledge source crawl.
 - `csv_definition` (String) Field usage depends on `service` value: 
 	- Service `adjust`: CSV definition for the CSV export (https://help.adjust.com/en/article/csv-uploads#how-do-i-format-my-csv-definition).
 - `csv_delimiter` (String) Field usage depends on `service` value: 
@@ -1680,6 +1821,10 @@ Read-Only:
 - `currency` (String) Field usage depends on `service` value: 
 	- Service `criteo`: Currency
 	- Service `rokt`: Your Rokt currency.
+- `cursor_rollback_hours` (Number) Field usage depends on `service` value: 
+	- Service `netsuite_suiteanalytics`: Number of hours to roll back the incremental sync cursor by on every sync to capture any late arriving records.
+- `custom_app_client_id` (String) Field usage depends on `service` value: 
+	- Service `amazon_selling_partner`: The client ID of your custom Amazon Selling Partner app.
 - `custom_base_url` (String) Field usage depends on `service` value: 
 	- Service `coalesce`: Your Coalesce custom base URL.
 	- Service `datadog`: Your Datadog custom base url.
@@ -1715,7 +1860,7 @@ Read-Only:
 - `custom_tables` (Attributes Set) Field usage depends on `service` value: 
 	- Service `facebook_ads`: List of custom tables. Each custom table corresponds to a table within the schema to which connector will sync the data. (see [below for nested schema](#nestedatt--config--custom_tables))
 - `custom_url` (String) Field usage depends on `service` value: 
-	- Service `dbt_cloud`: Your dbt Cloud access url.
+	- Service `dbt_cloud`: Your dbt platform access url.
 	- Service `factbird`: Your Factbird custom base url.
 	- Service `jotform`: Your Jotform custom base URL.
 - `customer_api_key` (String, Sensitive) Field usage depends on `service` value: 
@@ -1737,8 +1882,10 @@ Read-Only:
 	- Service `oracle_business_intelligence_publisher`: Data Model Paths (Optional) (see [below for nested schema](#nestedatt--config--data_model_path_alias_list))
 - `data_region` (String) Field usage depends on `service` value: 
 	- Service `intercom`: The Intercom region for your app. Options - empty string (US/default), 'eu' (Europe), 'au' (Australia). Based on your Intercom app URL (app.intercom.io for US, app.eu.intercom.io for EU, app.au.intercom.io for AU). Cannot be changed after initial connection creation.
+	- Service `typeform`: The selected Typeform auth/data region. Empty for Standard/Global, `eu` for the New EU Data Center.
 - `data_set_name` (String) Field usage depends on `service` value: 
 	- Service `bigquery_db`: Data set name
+	- Service `google_cloud_billing`: Name of the dataset that Cloud Billing exports to
 - `database` (String) Field usage depends on `service` value: 
 	- Service `aurora`: The database name.
 	- Service `aurora_postgres`: The database name.
@@ -1782,12 +1929,19 @@ Read-Only:
 	- Service `postgres_rds`: The database name.
 	- Service `redshift_db`: The database name: Redshift
 	- Service `sap_hana`: The database name.
+	- Service `sap_oracle`: The database name.
 	- Service `sap_s4hana`: The database name.
 	- Service `snowflake_db`: The database name: Snowflake
 	- Service `sql_server`: The database name.
 	- Service `sql_server_hva`: The database name.
 	- Service `sql_server_rds`: The database name.
 	- Service `sql_server_sap_ecc_hva`: The database name.
+- `database_endpoint` (String) Field usage depends on `service` value: 
+	- Service `aurora`: The RDS database endpoint. Required if the connection type is `PrivateLink` and the authentication method is `AWS_IAM`, where `host` is set to the PrivateLink DNS address instead of the actual database endpoint.
+	- Service `magento_mysql_rds`: The RDS database endpoint. Required if the connection type is `PrivateLink` and the authentication method is `AWS_IAM`, where `host` is set to the PrivateLink DNS address instead of the actual database endpoint.
+	- Service `maria_rds`: The RDS database endpoint. Required if the connection type is `PrivateLink` and the authentication method is `AWS_IAM`, where `host` is set to the PrivateLink DNS address instead of the actual database endpoint.
+	- Service `mysql_rds`: The RDS database endpoint. Required if the connection type is `PrivateLink` and the authentication method is `AWS_IAM`, where `host` is set to the PrivateLink DNS address instead of the actual database endpoint.
+	- Service `postgres`: The original RDS or Aurora endpoint hostname. Required when the connection type is `PrivateLink` and the authentication method is `AWS_IAM`. Fivetran uses this hostname to generate the authentication token.
 - `database_name` (String) Field usage depends on `service` value: 
 	- Service `firebase`: Database Name
 - `dataset_id` (String) Field usage depends on `service` value: 
@@ -1799,6 +1953,8 @@ Read-Only:
 	- Service `adobe_analytics`: The aggregation duration you want. Default value: `HOUR` .
 - `db` (String) Field usage depends on `service` value: 
 	- Service `myosh`: Your Myosh Server variables/db .
+- `default_branch_only` (Boolean) Field usage depends on `service` value: 
+	- Service `github`: Set to `true` to include commits only from the default branch.
 - `default_host` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `discourse`: Your Discourse default host.
 - `delete_capture_enabled` (Boolean)
@@ -1816,6 +1972,7 @@ Read-Only:
 	- Service `gcs`: You can specify your the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
 	- Service `google_drive`: You can specify the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
 	- Service `kinesis`: Optional. You can specify your the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible. If your files sync with the wrong number of columns, consider setting this value
+	- Service `local_file_system`: You can specify the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
 	- Service `s3`: You can specify the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
 	- Service `s3_compatible_storage`: You can specify the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
 	- Service `sftp`: You can specify your the delimiter that your CSVs use here. Fivetran generally tries to infer the delimiter, but in some cases this is impossible.
@@ -1827,6 +1984,7 @@ Read-Only:
 	- Service `double_click_publishers`: Dimension attributes provide additional fields associated with a Dimension. Dimension attributes can only be selected with their corresponding Dimensions.
 - `dimensions` (Set of String) Field usage depends on `service` value: 
 	- Service `adroll`: The dimenstions that you want to sync.
+	- Service `criteo_retail_media`: Your Criteo Retail Media report revenue dimensions.
 	- Service `double_click_campaign_manager`: Report dimensions to include into a sync. The `date` dimension is mandatory for all the report types. The `advertiser` dimension is mandatory for `REACH` report type
 	- Service `double_click_publishers`: Report dimensions to include in the sync. The `date` dimension is mandatory for all the report types.
 	- Service `google_analytics`: The report dimensions to include into a sync. The `date` dimension is mandatory for all the report types.
@@ -1849,8 +2007,10 @@ Read-Only:
 	- Service `adobe_experience_platform`: Your Adobe Experience Platform environment.
 	- Service `auth0`: Your Auth0 domain.
 	- Service `bubble`: Your Bubble app name or domain name.
+	- Service `calcom`: Your Cal.com API server region.
 	- Service `confluence`: Your Confluence domain.
 	- Service `kustomer`: Domain is the beginning of your kustomer URL going before .kustomerapp.com, e.g. for yourcompany.kustomerapp.com the domain name is yourcompany
+	- Service `maxio_chargify`: The Maxio Chargify domain whose data you want to sync.
 	- Service `okta`: Your Okta domain.
 	- Service `pipedrive`: Your Pipedrive domain.
 	- Service `shopware`: Your Shopware domain.
@@ -1883,9 +2043,9 @@ Read-Only:
 - `edition` (String) Field usage depends on `service` value: 
 	- Service `bigin_by_zoho_crm`: Your Bigin by Zoho CRM pricing plan
 - `effective_date_disabled` (Boolean) Field usage depends on `service` value: 
-	- Service `oracle_fusion_cloud_apps_crm`: Select this option to extract all historical records without applying a date filter. Console allows setting this option for all datastores in the connector.
-	- Service `oracle_fusion_cloud_apps_fscm`: Select this option to extract all historical records without applying a date filter. Console allows setting this option for all datastores in the connector.
-	- Service `oracle_fusion_cloud_apps_hcm`: Select this option to extract all historical records without applying a date filter. Console allows setting this option for all datastores in the connector.
+	- Service `oracle_fusion_cloud_apps_crm`: Set the toggle on to disable Oracle BICC effective date filtering and extract all historical records. Applies to all datastores in the connector.
+	- Service `oracle_fusion_cloud_apps_fscm`: Set the toggle on to disable Oracle BICC effective date filtering and extract all historical records. Applies to all datastores in the connector.
+	- Service `oracle_fusion_cloud_apps_hcm`: Set the toggle on to disable Oracle BICC effective date filtering and extract all historical records. Applies to all datastores in the connector.
 - `ekm_key_identifiers` (Set of String) Field usage depends on `service` value: 
 	- Service `sql_server`: The list of Azure Key Vault key identifiers used for TDE. Each identifier should be in the format `https://vault-name.vault.azure.net/keys/key-name` or `https://vault-name.vault.azure.net/keys/key-name/version`.
 - `elements` (Set of String)
@@ -1922,13 +2082,18 @@ Read-Only:
 	- Service `gcs`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
 	- Service `google_drive`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
 	- Service `kinesis`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
+	- Service `local_file_system`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
 	- Service `s3`: If your CSVs are headerless, set this is as `true`. When `true`, we will generate generic column names following the convention of `column_0`, `column_1`, ... `column_n` to map the rows. Default value: `false`.
 	- Service `s3_compatible_storage`: If your CSVs are headerless, set this is as `true`. When `true`, we will generate generic column names following the convention of `column_0`, `column_1`, ... `column_n` to map the rows. Default value: `false`.
 	- Service `sftp`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
 	- Service `share_point`: Optional. If your CSV generating software doesn't provide header line for the documents, Fivetran can generate the generic column names and sync data rows with them.
 	- Service `wasabi_cloud_storage`: If your CSVs are headerless, set this is as `true`. When `true`, we will generate generic column names following the convention of `column_0`, `column_1`, ... `column_n` to map the rows. Default value: `false`.
+- `enable_active_data_guard` (Boolean) Field usage depends on `service` value: 
+	- Service `sap_oracle`: Default value: `false`. Set to `true` if the connector reads from an Active Data Guard physical standby database.
 - `enable_all_dimension_combinations` (Boolean) Field usage depends on `service` value: 
 	- Service `double_click_campaign_manager`: Whether to enable all reach dimension combinations in the report. Default value: `false`
+- `enable_archive_bucket` (Boolean) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Set to `true` to archive a complete copy of the CDA files to your own bucket for long-term retention and resyncs. Default value: `false`.
 - `enable_archive_log_only` (Boolean) Field usage depends on `service` value: 
 	- Service `oracle_hva`: Default value: `false`. Set to `true` if you're using archive log only mode.
 	- Service `oracle_sap_hva`: Default value: `false`. Set to `true` if you're using archive log only mode.
@@ -1939,6 +2104,7 @@ Read-Only:
 	- Service `oracle`: Default value: `false`. Set to `true` if you're using ASM.
 	- Service `oracle_ebs`: Default value: `false`. Set to `true` if you're using ASM.
 	- Service `oracle_rac`: Default value: `false`. Set to `true` if you're using ASM.
+	- Service `sap_oracle`: Default value: `false`. Set to `true` if you're using ASM.
 - `enable_data_extensions_syncing` (Boolean)
 - `enable_distributed_connector_mode` (Boolean) Field usage depends on `service` value: 
 	- Service `cosmos`: Enable to allow the connector to join a cluster of connectors forming a Distributed Connector Cluster. This cluster allows parallel syncs from the same source to the same destination using multiple connectors.
@@ -1947,12 +2113,15 @@ Read-Only:
 	- Service `snowplow`: Enable Enrichments
 - `enable_exports` (Boolean) Field usage depends on `service` value: 
 	- Service `braze`: Enable User Profile Exports
+- `enable_log_destination` (Boolean) Field usage depends on `service` value: 
+	- Service `sap_oracle`: Default value: `false`. Set to `true` to configure a custom log destination path.
 - `enable_mtls_connection` (String) Field usage depends on `service` value: 
 	- Service `gitlab`: The confirmation that you have allowed Fivetran to connect with your self-hosted instance. Possible values: `true`, `false`.
 - `enable_symbolic_links` (Boolean) Field usage depends on `service` value: 
 	- Service `oracle`: Default value: `false`. Set to `true` if you're using symbolic links.
 	- Service `oracle_ebs`: Default value: `false`. Set to `true` if you're using symbolic links.
 	- Service `oracle_rac`: Default value: `false`. Set to `true` if you're using symbolic links.
+	- Service `sap_oracle`: Default value: `false`. Set to `true` if you're using symbolic links.
 - `enable_tde` (Boolean) Field usage depends on `service` value: 
 	- Service `sql_server`: Use transparent data encryption (TDE)
 	- Service `sql_server_hva`: Using Transparent Data Encryption (TDE)
@@ -1964,6 +2133,7 @@ Read-Only:
 	- Service `oracle_rac`: Default value: `false`. Set to `true` if you're using TDE encryption.
 	- Service `oracle_sap_hva`: Default value: `false`. Set to `true` if you're using TDE encryption.
 	- Service `oracle_sap_hva_netweaver`: Default value: `false`. Set to `true` if you're using TDE encryption.
+	- Service `sap_oracle`: Default value: `false`. Set to `true` if Transparent Data Encryption (TDE) is enabled.
 - `encoded_public_key` (String) Field usage depends on `service` value: 
 	- Service `apple_search_ads`: Use the public key to grant Fivetran access to Apple Search Ads api.
 - `encryption_key` (String, Sensitive) Field usage depends on `service` value: 
@@ -2001,6 +2171,7 @@ Read-Only:
 	- Service `postgres`: Azure Tenant ID (for Entra ID authentication).
 	- Service `postgres_rds`: Azure Tenant ID (for Entra ID authentication).
 - `environment` (String) Field usage depends on `service` value: 
+	- Service `adobe_workfront`: Your Adobe Workfront environment.
 	- Service `bazaarvoice`: Your Bazaarvoice environment.
 	- Service `breathe_hr`: Your Breathe HR environment.
 	- Service `buildium`: Your Buildium environment.
@@ -2019,6 +2190,7 @@ Read-Only:
 	- Service `procore`: Your Procore account environment.
 	- Service `reltio`: Your Reltio environment.
 	- Service `servicetitan`: Your ServiceTitan environment.
+	- Service `sigma_computing_source`: Your Sigma Computing environment.
 	- Service `smarthr`: Your SmartHR environment.
 	- Service `stackadapt_graphql`: Your StackAdapt environment.
 	- Service `trelica`: Your Trelica environment.
@@ -2043,6 +2215,7 @@ Read-Only:
 	- Service `gcs`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
 	- Service `google_drive`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
 	- Service `kinesis`: Optional. If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
+	- Service `local_file_system`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
 	- Service `s3`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
 	- Service `s3_compatible_storage`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
 	- Service `sftp`: If your CSV generator follows non-standard rules for escaping quotation marks, you can set the escape character here.
@@ -2056,6 +2229,8 @@ Read-Only:
 	- Service `survey_monkey`: The SurveyMonkey account region. Specify `true`, if your account is hosted in the EU region. Default value is `false`.
 - `event_extract_mode` (String) Field usage depends on `service` value: 
 	- Service `salesforce_marketing_cloud`: Event sync method. This is how Fivetran gets data for the event objects,  can be selected only during the connector creation.  TRACKING_EXTRACT - Salesforce exports a file, which we download and extract event  data from. This is the faster for large volumes, and requires SFTP.  SOAP  - We sync data using the SOAP API event object endpoints. This syncs the  latest events faster, but is slow for large volumes.
+- `event_hub_name` (String) Field usage depends on `service` value: 
+	- Service `azure_event_hub`: Name of the single Event Hub to sync. Optional, used with service principal authentication; all Event Hubs in the namespace are synced when empty.
 - `events` (Set of String) Field usage depends on `service` value: 
 	- Service `iterable`: List of events to sync. Should be specified when `sync_mode` is `SelectedEvents`
 - `export_native_types_as_pdf` (Boolean) Field usage depends on `service` value: 
@@ -2082,8 +2257,10 @@ Read-Only:
 	- Service `azure_blob_storage`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
 	- Service `ftp`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
 	- Service `gcs`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
+	- Service `local_file_system`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
 	- Service `s3`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
 	- Service `sftp`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
+	- Service `share_point`: Required when `file_mapping_method` = `EXTRACT_TABLES`. A regular expression with a named capture group `(?table...)` to extract table names from file paths.
 - `facility_codes` (String) Field usage depends on `service` value: 
 	- Service `unicommerce`: Your uniware facility codes.
 - `fields` (Set of String) Field usage depends on `service` value: 
@@ -2097,8 +2274,10 @@ Read-Only:
 	- Service `azure_blob_storage`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
 	- Service `ftp`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
 	- Service `gcs`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
+	- Service `local_file_system`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
 	- Service `s3`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
 	- Service `sftp`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
+	- Service `share_point`: The method used to map files to destination tables. Use `DEFINE_PER_TABLE` to manually configure each table with its own file pattern, or `EXTRACT_TABLES` to automatically discover tables based on a single extraction pattern.
 - `file_type` (String) Field usage depends on `service` value: 
 	- Service `aws_cost_report`: If your files are saved with improper extensions, you can force them to by synced as the selected filetype. Leave the value as infer if your files have the correct extensions
 	- Service `azure_blob_storage`: If your files are saved with improper extensions, you can force them to by synced as the selected file type.
@@ -2109,6 +2288,7 @@ Read-Only:
 	- Service `gcs`: If your files are saved with improper extensions, you can force them to by synced as the selected file type.
 	- Service `google_drive`: If your files are saved with improper extensions, you can force them to be synced as the selected filetype.
 	- Service `kinesis`: If your files are saved with improper extensions, you can force them to by synced as the selected filetype. Leave the value as infer if your files have the correct extensions
+	- Service `local_file_system`: If your files are saved with improper extensions, you can force them to be synced as the selected file type.
 	- Service `s3`: If your files are saved with improper extensions, you can force them to be synced as the selected file type.
 	- Service `s3_compatible_storage`: If your files are saved with improper extensions, you can force them to be synced as the selected file type.
 	- Service `sftp`: If your files are saved with improper extensions, you can force them to by synced as the selected file type.
@@ -2122,6 +2302,7 @@ Read-Only:
 	- Service `ftp`: Required when `file_mapping_method` = `DEFINE_PER_TABLE`. Mapped file name patterns to a destination table.
 	- Service `gcs`: Required when `file_mapping_method` = `DEFINE_PER_TABLE`. Mapped file name patterns to a destination table.
 	- Service `google_drive`: Mapped file name patterns to a destination table.
+	- Service `local_file_system`: Required when `file_mapping_method` = `DEFINE_PER_TABLE`. Mapped file name patterns to a destination table.
 	- Service `s3`: Required when `file_mapping_method` = `DEFINE_PER_TABLE`. Mapped file name patterns to a destination table.
 	- Service `s3_compatible_storage`: Mapped file name patterns to a destination table.
 	- Service `sftp`: Required when `file_mapping_method` = `DEFINE_PER_TABLE`. Mapped file name patterns to a destination table.
@@ -2164,6 +2345,8 @@ Read-Only:
 - `gcs_bucket` (String) Field usage depends on `service` value: 
 	- Service `braze`: Your GCS bucket. Required if `GCS` is the `cloud_storage_type`
 	- Service `webhooks`: The GCS bucket name. Required if `bucket_service` is set to `GCS`.
+- `gcs_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `email`: Configuration for Google Cloud Storage. (see [below for nested schema](#nestedatt--config--gcs_credential))
 - `gcs_credentials` (Attributes) Field usage depends on `service` value: 
 	- Service `amplitude`: GCS Credentials
 	- Service `pendo`: Configuration for GCS Bucket (see [below for nested schema](#nestedatt--config--gcs_credentials))
@@ -2175,6 +2358,9 @@ Read-Only:
 	- Service `braze`: Your GCS folder name. Required if `GCS` is the `cloud_storage_type`
 - `generate_fivetran_pk` (Boolean) Field usage depends on `service` value: 
 	- Service `workday`: Select this option to generate a Primary Key for reports where no single column or combination of columns can be used to form a Primary Key.
+- `grant_type` (String) Field usage depends on `service` value: 
+	- Service `salesforce`: (Optional) Grant type used to authenticate with your external client app. Supported values: `CLIENT_CREDENTIALS`, `JWT_BEARER` (default value = `CLIENT_CREDENTIALS`).
+	- Service `salesforce_sandbox`: (Optional) Grant type used to authenticate with your external client app. Supported values: `CLIENT_CREDENTIALS`, `JWT_BEARER` (default value = `CLIENT_CREDENTIALS`).
 - `group` (String) Field usage depends on `service` value: 
 	- Service `sap_hana_db`: SAP Logon Group name for load balancing
 - `group_id` (String) Field usage depends on `service` value: 
@@ -2211,6 +2397,7 @@ Read-Only:
 	- Service `sage_intacct`: Historical Sync Limit for the Sync
 	- Service `sailthru`: The time range for which historical data should be synced. Default value: `All Time`.
 	- Service `salesforce_marketing_cloud`: The time range for which historical data should be synced. Default value: `All Time`.
+	- Service `servicenow`: The date to start the historical sync from when `historical_sync_time_frame` is `DATE_LIMIT`. The format should be YYYY-MM-DD.
 - `historical_sync_limit_date` (String) Field usage depends on `service` value: 
 	- Service `braze`: The start date (in YYYY-MM-DD) from which to sync historical data. Only used when `historicalSyncLimit` is set to `DATE_LIMIT`.
 	- Service `iterable`: The start date (YYYY-MM-DD) from which to sync historical data.
@@ -2230,6 +2417,7 @@ Read-Only:
 	- Service `mixpanel`: Should sync all data or adhere to `backward_sync_limit_date`
 	- Service `pendo`: The time range for which historical data should be synced. Default value: `All Time`.
 	- Service `rokt`: Your Rokt historical sync time frame.
+	- Service `servicenow`: The time frame for the historical sync: `ALL_TIME` syncs all historical data, `DATE_LIMIT` syncs data starting from `historical_sync_limit`. The default is `ALL_TIME`.
 	- Service `shopify`: Used to configure Historical sync timeframe for selected tables
 	- Service `skimlinks`: Your Skimlinks Historical sync time frame.
 	- Service `stripe`: Used to configure Historical sync timeframe for selected tables
@@ -2254,10 +2442,11 @@ Read-Only:
 	- Service `db2i_sap_hva`: DB instance host or IP address.
 	- Service `db2luw`: A host address of the primary node. It should be a DB instance host/IP address with a port number.
 	- Service `db2z`: DB instance host or IP address.
-	- Service `documentdb`: Host IP address of the primary node. Ignored if `hosts` value is provided.
+	- Service `documentdb`: Host IP address. Ignored if `hosts` value is provided.
 	- Service `dynamics_365_fo`: DB instance host or IP address.
 	- Service `ehr`: DB instance host or IP address.
 	- Service `elastic_cloud`: DB instance host or IP address.
+	- Service `elastic_cloud_serverless`: DB instance host or IP address.
 	- Service `epic_clarity`: DB instance host or IP address.
 	- Service `es_self_hosted`: DB instance host or IP address.
 	- Service `ftp`: FTP host address.
@@ -2290,10 +2479,12 @@ Read-Only:
 	- Service `oracle_rds`: DB instance host or IP address.
 	- Service `oracle_sap_hva`: DB instance host or IP address.
 	- Service `oracle_sap_hva_netweaver`: DB instance host or IP address.
-	- Service `postgres`: DB instance host or IP address.
+	- Service `postgres`: DB instance host or IP address. For `AWS_IAM`, use the original RDS or Aurora endpoint hostname. With AWS PrivateLink, use the PrivateLink DNS address here and the original hostname in `database_endpoint`.
 	- Service `postgres_rds`: DB instance host or IP address.
 	- Service `redshift_db`: Host name
 	- Service `sap_hana`: The SAP HANA host or IP address.
+	- Service `sap_odata`: The hostname or IP address of the SAP OData service.
+	- Service `sap_oracle`: Database instance host name or IP address.
 	- Service `sap_s4hana`: The SAP S/4 host or IP address.
 	- Service `sftp`: SFTP host address.
 	- Service `snowflake_db`: Host name
@@ -2335,6 +2526,9 @@ Read-Only:
 	- Service `statistics_netherlands_cbs`: Your Statistics Netherlands CBS catalog identifier.
 - `identity` (String) Field usage depends on `service` value: 
 	- Service `marketo`: Marketo REST API identity url.
+- `include_inactive_records_in_formula_models` (Boolean) Field usage depends on `service` value: 
+	- Service `salesforce`: Enable this option to include inactive records in formula field models (default value = `false`). Enabling this setting means that if a table is in soft-delete mode, your models will include soft-deleted records, and if a table is in history mode, your models will include historical records with populated formula fields. Cross-object formula fields, rollup summary fields, and formulas that depend on them are `null` for inactive records. [Learn more](https://fivetran.com/docs/connectors/applications/salesforce/formula#inactiverecordsinformulafieldmodels).
+	- Service `salesforce_sandbox`: Enable this option to include inactive records in formula field models (default value = `false`). Enabling this setting means that if a table is in soft-delete mode, your models will include soft-deleted records, and if a table is in history mode, your models will include historical records with populated formula fields. Cross-object formula fields, rollup summary fields, and formulas that depend on them are `null` for inactive records. [Learn more](https://fivetran.com/docs/connectors/applications/salesforce/formula#inactiverecordsinformulafieldmodels).
 - `include_inherited_columns` (Boolean) Field usage depends on `service` value: 
 	- Service `servicenow`: (Immutable) Include inherited columns.
 - `include_ocapi_endpoints` (Boolean) Field usage depends on `service` value: 
@@ -2360,6 +2554,12 @@ Read-Only:
 	- Service `pendo`: The integration key of the Pendo account.
 - `integration_system_id` (String) Field usage depends on `service` value: 
 	- Service `workday_hcm`: Integration System ID
+- `integration_user` (String) Field usage depends on `service` value: 
+	- Service `salesforce`: Provide integration user (only when `grant_type` = `JWT_BEARER`).
+	- Service `salesforce_sandbox`: Provide integration user (only when `grant_type` = `JWT_BEARER`).
+- `invoice_weekly_resync` (Boolean) Field usage depends on `service` value: 
+	- Service `stripe`: Resync the `INVOICE` table weekly to fetch the `hosted_invoice_url` and `invoice_pdf` column data. For more information, see [our documentation](https://fivetran.com/docs/connectors/applications/stripe#limitations).
+	- Service `stripe_test`: Resync the `INVOICE` table weekly to fetch the `hosted_invoice_url` and `invoice_pdf` column data. For more information, see [our documentation](https://fivetran.com/docs/connectors/applications/stripe#limitations).
 - `ip_address` (String) Field usage depends on `service` value: 
 	- Service `aveva_pi`: IP address of the AF Server
 - `is_account_level_connector` (Boolean) Field usage depends on `service` value: 
@@ -2373,6 +2573,8 @@ Read-Only:
 	- Service `pardot_sandbox`: Whether the `EXTERNAL_ACTIVITY` table must be synced or not.
 - `is_ftps` (Boolean) Field usage depends on `service` value: 
 	- Service `adobe_analytics_data_feed`: Use Secure FTP (FTPS).
+- `is_graphql_enabled` (Boolean) Field usage depends on `service` value: 
+	- Service `shopify`: Set to `true` to sync your data using the Shopify GraphQL Admin API schema instead of the legacy schema. This cannot be changed after the connection is set up.
 - `is_keypair` (Boolean) Field usage depends on `service` value: 
 	- Service `sftp`: Whether to use a key pair for authentication.  When `true`, do not use `password`.
 - `is_multi_entity_feature_enabled` (Boolean) Field usage depends on `service` value: 
@@ -2426,6 +2628,7 @@ Read-Only:
 	- Service `gcs`: Control how your JSON data is delivered into your destination
 	- Service `google_drive`: Control how your JSON data is delivered into your destination
 	- Service `kinesis`: Control how your JSON data is delivered into your destination
+	- Service `local_file_system`: Control how your JSON data is delivered into your destination
 	- Service `s3`: Control how your JSON data is delivered into your destination
 	- Service `s3_compatible_storage`: Control how your JSON data is delivered into your destination
 	- Service `sftp`: Control how your JSON data is delivered into your destination
@@ -2433,6 +2636,9 @@ Read-Only:
 	- Service `wasabi_cloud_storage`: Specifies how Fivetran should handle your JSON data. Default value: `Packed`.
 - `jwt_environment` (String) Field usage depends on `service` value: 
 	- Service `younium`: Your Younium API environment. Use this parameter only if you want the connection to authenticate using a JWT token.
+- `jwt_private_key` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `salesforce`: Provide content of the `.key` private key used for JWT Bearer flow authentication (only when `grant_type` = `JWT_BEARER`).
+	- Service `salesforce_sandbox`: Provide content of the `.key` private key used for JWT Bearer flow authentication (only when `grant_type` = `JWT_BEARER`).
 - `key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `uservoice`: The UserVoice API key.
 - `key_id` (String) Field usage depends on `service` value: 
@@ -2464,6 +2670,7 @@ Read-Only:
 	- Service `gcs`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
 	- Service `google_drive`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
 	- Service `kinesis`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
+	- Service `local_file_system`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
 	- Service `s3`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
 	- Service `s3_compatible_storage`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
 	- Service `sftp`: You can specify the custom line separator for your CSV files. The line separator is used in files to separate one row from the next.
@@ -2484,12 +2691,21 @@ Read-Only:
 	- Service `oracle`: Optional: The host for the local Oracle Wallet.
 	- Service `oracle_ebs`: Optional: The host for the local Oracle Wallet.
 	- Service `oracle_rac`: Optional: The host for the local Oracle Wallet.
+	- Service `sap_oracle`: Optional: The host for the local Oracle Wallet.
+- `local_wallet_machine_id` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `oracle`: Optional: The machine id of the database host for the local Oracle Wallet. Required for local Oracle Wallets bound to the machine id (Oracle 23ai and newer).
+	- Service `oracle_ebs`: Optional: The machine id of the database host for the local Oracle Wallet. Required for local Oracle Wallets bound to the machine id (Oracle 23ai and newer).
+	- Service `oracle_rac`: Optional: The machine id of the database host for the local Oracle Wallet. Required for local Oracle Wallets bound to the machine id (Oracle 23ai and newer).
+	- Service `sap_oracle`: Optional: The machine id of the database host for the local Oracle Wallet. Required for local Oracle Wallets bound to the machine id (Oracle 23ai and newer).
 - `local_wallet_user` (String) Field usage depends on `service` value: 
 	- Service `oracle`: Optional: The user for the local Oracle Wallet.
 	- Service `oracle_ebs`: Optional: The user for the local Oracle Wallet.
 	- Service `oracle_rac`: Optional: The user for the local Oracle Wallet.
+	- Service `sap_oracle`: Optional: The user for the local Oracle Wallet.
 - `location_ids` (String) Field usage depends on `service` value: 
 	- Service `h_level`: Your HighLevel location ID.
+- `log_destination` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: Optional: The archived log destination path (e.g., code/opt/oracle/arch/code) or ASM diskgroup or path (e.g., code+FRA/code or code+FRA/ARCHIVEDLOG/code). Use this to override automatic archive log destination selection.
 - `log_journal` (String) Field usage depends on `service` value: 
 	- Service `db2i_hva`: The log journal name.
 	- Service `db2i_sap_hva`: The log journal name.
@@ -2543,10 +2759,14 @@ Read-Only:
 	- Service `sap_hana_db`: SAP Message Server host name
 - `ms_serv` (String) Field usage depends on `service` value: 
 	- Service `sap_hana_db`: SAP Message Server service port number
+- `my_domain_url` (String) Field usage depends on `service` value: 
+	- Service `pardot`: Your Salesforce domain URL
+	- Service `pardot_sandbox`: Your Salesforce domain URL
 - `named_range` (String) Field usage depends on `service` value: 
 	- Service `google_sheets`: The name of the named data range on the sheet that contains the data to be synced.
 - `namespace` (String) Field usage depends on `service` value: 
 	- Service `amqp`: AMQP namespace or virtual host.
+	- Service `azure_event_hub`: Name of your Event Hubs namespace, without the `.servicebus.windows.net` suffix. Used with service principal authentication.
 	- Service `azure_service_bus`: The ASB namespace which we have to sync. Required for `AzureActiveDirectory` authentication.
 - `network_code` (Number) Field usage depends on `service` value: 
 	- Service `double_click_publishers`: Network code is a unique, numeric identifier for your Ad Manager network.
@@ -2563,6 +2783,7 @@ Read-Only:
 	- Service `gcs`: If your CSVs use a special value indicating null, you can specify it here.
 	- Service `google_drive`: If your CSVs use a special value indicating null, you can specify it here.
 	- Service `kinesis`: Optional. If your CSVs use a special value indicating null, you can specify it here.
+	- Service `local_file_system`: If your CSVs use a special value indicating null, you can specify it here.
 	- Service `s3`: If your CSVs use a special value indicating null, you can specify it here.
 	- Service `s3_compatible_storage`: If your CSVs use a special value indicating null, you can specify it here.
 	- Service `sftp`: If your CSVs use a special value indicating null, you can specify it here.
@@ -2570,6 +2791,10 @@ Read-Only:
 	- Service `wasabi_cloud_storage`: If your CSVs use a special value indicating null, you can specify it here.
 - `o_auth_service_token_url` (String) Field usage depends on `service` value: 
 	- Service `veeva_vault`: OAuth2 authorization server token endpoint URL (only when authentication_method is `OAuth2`)
+- `oauth2_client_id` (String) Field usage depends on `service` value: 
+	- Service `databricks_db`: OAuth 2.0 client ID
+- `oauth2_secret` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `databricks_db`: OAuth 2.0 secret
 - `oauth_subscription_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `dsv`: Your OAuth subscription key.
 - `oauth_token` (String, Sensitive)
@@ -2601,6 +2826,7 @@ Read-Only:
 	- Service `gcs`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as fail unless you are certain that you have undesirable, malformed data.
 	- Service `google_drive`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as fail unless you are certain that you have undesirable, malformed data.
 	- Service `kinesis`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as fail unless you are certain that you have undesirable, malformed data.
+	- Service `local_file_system`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as fail unless you are certain that you have undesirable, malformed data.
 	- Service `s3`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as `fail` unless you are certain that you have undesirable, malformed data.
 	- Service `s3_compatible_storage`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as `fail` unless you are certain that you have undesirable, malformed data.
 	- Service `sftp`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as fail unless you are certain that you have undesirable, malformed data.
@@ -2608,6 +2834,8 @@ Read-Only:
 	- Service `wasabi_cloud_storage`: If you know that your files contain some errors, you can choose to have poorly formatted lines skipped. We recommend leaving the value as `fail` unless you are certain that you have undesirable, malformed data.
 - `on_premise` (Boolean) Field usage depends on `service` value: 
 	- Service `jira`: Whether the Jira instance is local or in cloud.
+- `oracle2_update_method` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The update method for Oracle. Supported values: `BINARY_LOG_READER`. Default value: `BINARY_LOG_READER`.
 - `org_id` (String) Field usage depends on `service` value: 
 	- Service `adobe_experience_platform`: Your Adobe Experience Platform organization ID.
 - `organization` (String) Field usage depends on `service` value: 
@@ -2621,10 +2849,12 @@ Read-Only:
 	- Service `device_magic`: Your Device Magic organization ID.
 	- Service `integrate`: Your Integrate organization ID.
 	- Service `megaphone`: Your Megaphone organization ID.
+	- Service `openai`: The ID of the OpenAI API Platform organization whose organization-level Compliance Platform data you want to sync.
 	- Service `openai_compliance_platform`: Your OpenAI Compliance Platform organization ID.
 	- Service `productive`: Your Productive Organization ID.
 	- Service `salesforce_commerce_cloud`: The organization ID from Salesforce Commerce Cloud account.
 	- Service `sentry`: Your Sentry organization ID.
+	- Service `sierra`: Your Sierra organization identifier.
 	- Service `zoho_books`: Your Zoho Books Organization ID.
 	- Service `zoho_inventory`: Your Zoho Inventory organization ID.
 - `organization_name` (String) Field usage depends on `service` value: 
@@ -2642,6 +2872,7 @@ Read-Only:
 	- Service `mongo_sharded`: List of tables to be synced in packed mode; format:`db.table`(case-sensitive).
 - `packing_mode` (String) Field usage depends on `service` value: 
 	- Service `azure_cosmos_for_mongo`: Indicates the desired sync pack mode. Accepted values are `UsePackedModeOnly` and `UseUnpackedModeOnly`. `SelectTablesForPackedMode` is deprecated. 
+	- Service `documentdb`: Whether to sync all tables in unpacked mode only or all tables in packed mode only. Default value: `UseUnpackedModeOnly`.
 	- Service `firebase`: Whether to sync all tables in unpacked mode or specific tables in packed mode. Default value: `UseUnpackedModeOnly`.
 	- Service `klaviyo`: Packing mode for EVENT and PERSON tables.
 	- Service `mongo`: Whether to sync all tables in unpacked mode only, all tables in packed mode only, or specific tables in packed mode. Default value: `UseUnpackedModeOnly`.
@@ -2650,6 +2881,14 @@ Read-Only:
 	- Service `sailthru`: Packing mode for LIST_STATE and USER tables.
 - `pages` (Set of String) Field usage depends on `service` value: 
 	- Service `facebook_pages`: Specific pages to sync. Must be populated if `sync_mode` is set to `SpecificPages`.
+- `partial_resync_lookback_unit` (String) Field usage depends on `service` value: 
+	- Service `oracle_fusion_cloud_apps_crm`: The unit (Hours or Days) for partialResyncLookbackValue.
+	- Service `oracle_fusion_cloud_apps_fscm`: The unit (Hours or Days) for partialResyncLookbackValue.
+	- Service `oracle_fusion_cloud_apps_hcm`: The unit (Hours or Days) for partialResyncLookbackValue.
+- `partial_resync_lookback_value` (Number) Field usage depends on `service` value: 
+	- Service `oracle_fusion_cloud_apps_crm`: The size of the partial resync lookback window, in the unit specified by partialResyncLookbackUnit. The value must be between 24 hours and 30 days.
+	- Service `oracle_fusion_cloud_apps_fscm`: The size of the partial resync lookback window, in the unit specified by partialResyncLookbackUnit. The value must be between 24 hours and 30 days.
+	- Service `oracle_fusion_cloud_apps_hcm`: The size of the partial resync lookback window, in the unit specified by partialResyncLookbackUnit. The value must be between 24 hours and 30 days.
 - `partner_code` (String) Field usage depends on `service` value: 
 	- Service `care_quality_commission`: Your Care Quality Commission partner code.
 - `partner_user_id` (String) Field usage depends on `service` value: 
@@ -2657,7 +2896,7 @@ Read-Only:
 - `partner_user_secret` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `expensify`: Your Expensify partnerUserSecret.
 - `partners` (Set of String) Field usage depends on `service` value: 
-	- Service `google_display_and_video_360`: The list of partners to include into a sync. This parameter only takes effect when `config_method` is set to `CREATE_NEW`.
+	- Service `google_display_and_video_360`: The list of partners to sync for the whole connection, including metadata tables and reports with `config_method` set to `CREATE_NEW`. Use it with `syncMode` set to `SpecificPartners`. An empty list syncs all partners. All partners will be synced but only selected will be used for reports. If `syncMode` is set to `AllAdvertisers`, this field will be ignored.
 	- Service `the_trade_desk`: Specific Partner IDs to sync.  Must be populated if `syncMode` is set to `SpecificAccounts`.
 	- Service `walmart_dsp`: Specific Partner IDs to sync.  Must be populated if `syncMode` is set to `SpecificAccounts`.
 - `pass_phrase` (String, Sensitive) Field usage depends on `service` value: 
@@ -2699,8 +2938,10 @@ Read-Only:
 	- Service `dynamics_365_fo`: The user's password.
 	- Service `ehr`: The user's password.
 	- Service `elastic_cloud`: The user's password.
+	- Service `elastic_cloud_serverless`: The user's password.
 	- Service `epic_clarity`: The user's password.
 	- Service `es_self_hosted`: The user's password.
+	- Service `five9`: Your Five9 password.
 	- Service `ftp`: FTP password.
 	- Service `globalmeet`: Your GlobalMeet Password.
 	- Service `google_cloud_mysql`: The user's password.
@@ -2756,7 +2997,7 @@ Read-Only:
 	- Service `pardot_sandbox`: The Pardot user's password.
 	- Service `partnerize`: Your Partnerize account's password.
 	- Service `podio`: Your Podio account password.
-	- Service `postgres`: For password authentication, enter the user's password.For Entra ID authentication, enter the client secret value.
+	- Service `postgres`: For password or client certificate authentication, enter the database user's password.For Entra ID authentication, enter the client secret value.For AWS IAM authentication, omit this field.
 	- Service `postgres_rds`: The user's password.
 	- Service `qmatic_data_connect`: Your Qmatic Data Connect password.
 	- Service `redshift_db`: The Redshift user's password.
@@ -2764,6 +3005,8 @@ Read-Only:
 	- Service `rtb_house`: Your RTB House password.
 	- Service `sap_business_by_design`: The SAP Business ByDesign password.
 	- Service `sap_hana`: Your SAP HANA password.
+	- Service `sap_odata`: The password for your SAP system.
+	- Service `sap_oracle`: The user's password.
 	- Service `sap_s4hana`: Your SAP S/4 password.
 	- Service `scorm`: Your Scorm Secret Key.
 	- Service `servicenow`: Your account password.
@@ -2819,17 +3062,17 @@ Read-Only:
 	- Service `github`: The `Personal Access Tokens`.
 - `pattern` (String) Field usage depends on `service` value: 
 	- Service `aws_cost_report`: Optional. All files in your search path matching this regular expression will be synced. This parameter is optional.
-	- Service `azure_blob_storage`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `box`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `dropbox`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `email`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `ftp`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `gcs`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `google_drive`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
+	- Service `azure_blob_storage`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `box`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `dropbox`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `email`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `ftp`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `gcs`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `google_drive`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
 	- Service `kinesis`: Optional. All files in your search path matching this regular expression will be synced. This parameter is optional.
-	- Service `s3`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `sftp`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
-	- Service `share_point`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and will stop supporting it by August 31, 2026.
+	- Service `s3`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `sftp`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
+	- Service `share_point`: All files in your search path matching this regular expression will be synced. We have discontinued this field, and no longer support it on connections created from December 8, 2026.
 	- Service `wasabi_cloud_storage`: All files in your search path matching this regular expression will be synced.
 - `pdb_name` (String) Field usage depends on `service` value: 
 	- Service `oracle`: Optional: Required only for containerized database.
@@ -2844,7 +3087,12 @@ Read-Only:
 	- Service `apple_search_ads`: The contents of your PEM secret key file. Must be populated if `is_auth2_enabled` is set to `true`.
 - `per_interaction_dimensions` (Set of String) Field usage depends on `service` value: 
 	- Service `double_click_campaign_manager`: Per Interaction Dimensions.
+- `perform_partial_resync` (Boolean) Field usage depends on `service` value: 
+	- Service `oracle_fusion_cloud_apps_crm`: Once per day, re-sync data for incremental tables to catch late-arriving or backdated records that the incremental filter may miss, extending the lookback window by partialResyncLookbackValue/partialResyncLookbackUnit. Disabling this may reduce sync duration but can cause some updates to be missed.
+	- Service `oracle_fusion_cloud_apps_fscm`: Once per day, re-sync data for incremental tables to catch late-arriving or backdated records that the incremental filter may miss, extending the lookback window by partialResyncLookbackValue/partialResyncLookbackUnit. Disabling this may reduce sync duration but can cause some updates to be missed.
+	- Service `oracle_fusion_cloud_apps_hcm`: Once per day, re-sync data for incremental tables to catch late-arriving or backdated records that the incremental filter may miss, extending the lookback window by partialResyncLookbackValue/partialResyncLookbackUnit. Disabling this may reduce sync duration but can cause some updates to be missed.
 - `personal_access_token` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `asana`: Your Asana `Personal Access Token`. Required if `authenticationMethod` is set to `PERSONAL_ACCESS_TOKEN`.
 	- Service `cj_commission_detail`: Your CJ Commission Detail personal access token.
 	- Service `databricks_db`: Access Token
 	- Service `gitlab`: Your GitLab personal access token.
@@ -2859,17 +3107,19 @@ Read-Only:
 	- Service `azure_blob_storage`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `ftp`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `gcs`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
+	- Service `local_file_system`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `s3`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `s3_compatible_storage`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
-	- Service `sftp`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
+	- Service `sftp`: The PGP passphrase used to create the key. Used only for asymmetric decryption. Must be populated if `use_pgp_encryption_options` is set to `true` and the secret key is passphrase-protected.
 	- Service `wasabi_cloud_storage`: The PGP passphrase used to create the key. Must be populated if `use_pgp_encryption_options` is set to `true`.
 - `pgp_secret_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `azure_blob_storage`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `ftp`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `gcs`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
+	- Service `local_file_system`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `s3`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
 	- Service `s3_compatible_storage`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
-	- Service `sftp`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
+	- Service `sftp`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true` and `pgp_decryption_method` is not set to `SYMMETRIC`.
 	- Service `wasabi_cloud_storage`: The contents of your PGP secret key file. Must be populated if `use_pgp_encryption_options` is set to `true`.
 - `phone_number` (String) Field usage depends on `service` value: 
 	- Service `itunes_connect`: Register the number on AppleId Account Page for 2FA
@@ -2877,6 +3127,8 @@ Read-Only:
 	- Service `wrike`: Your Wrike Subscription Plan.
 - `plan_type` (String) Field usage depends on `service` value: 
 	- Service `justcall`: Your JustCall Plan Type.
+- `platform` (Set of String) Field usage depends on `service` value: 
+	- Service `tiktok_shop_partner_center`: Your TikTok Shop Partner Center external order data.
 - `port` (Number) Field usage depends on `service` value: 
 	- Service `amqp`: AMQP broker port.
 	- Service `aurora`: The port number.
@@ -2892,10 +3144,11 @@ Read-Only:
 	- Service `db2i_sap_hva`: The port number.
 	- Service `db2luw`: The port number.
 	- Service `db2z`: The port number.
-	- Service `documentdb`: Port of the primary node. Ignored if `hosts` value is provided.
+	- Service `documentdb`: Port number. Ignored if `hosts` value is provided.
 	- Service `dynamics_365_fo`: The port number.
 	- Service `ehr`: The port number.
 	- Service `elastic_cloud`: The port number.
+	- Service `elastic_cloud_serverless`: The port number.
 	- Service `epic_clarity`: The port number.
 	- Service `es_self_hosted`: The port number.
 	- Service `ftp`: FTP port.
@@ -2930,6 +3183,8 @@ Read-Only:
 	- Service `postgres_rds`: The port number.
 	- Service `redshift_db`: Port number
 	- Service `sap_hana`: The SAP HANA port number.
+	- Service `sap_odata`: The port number of the SAP OData service.
+	- Service `sap_oracle`: The port number.
 	- Service `sap_s4hana`: The SAP S/4 port number.
 	- Service `sftp`: SFTP port.
 	- Service `snowflake_db`: The Snowflake optional port number.
@@ -2955,6 +3210,7 @@ Read-Only:
 	- Service `gcs`: The connection will look for files in this folder path. Choose the lowest common folder in a folder hierarchy that includes all the files you want to sync. This defines a specific location where Fivetran scans for files and helps ensure optimal performance.
 	- Service `google_drive`: The connection will look for files in the folder of the URL you provide. Choose the lowest common folder in a folder hierarchy that includes all the files you want to sync. This defines a specific location where Fivetran scans for files and helps ensure optimal performance.
 	- Service `kinesis`: Folder path to the Kinesis files within the bucket.
+	- Service `local_file_system`: The absolute path on the host machine to the directory containing the files you want to sync. The Hybrid Deployment agent mounts this path read-only into the connector container at runtime.
 	- Service `marin`: Folder path to the Marin manifest file.
 	- Service `microsoft_dynamics_365_fo`: Folder name in which the exported dynamics 365 data resides.
 	- Service `s3`: The connection will look for files in this folder path. Choose the lowest common folder in a folder hierarchy that includes all the files you want to sync. This defines a specific location where Fivetran scans for files and helps ensure optimal performance.
@@ -2963,6 +3219,14 @@ Read-Only:
 	- Service `sftp`: The connection will look for files in this folder path. Choose the lowest common folder in a folder hierarchy that includes all the files you want to sync. This defines a specific location where Fivetran scans for files and helps ensure optimal performance.
 	- Service `share_point`: The connection will look for files in the folder of the URL you provide. Choose the lowest common folder in a folder hierarchy that includes all the files you want to sync. This defines a specific location where Fivetran scans for files and helps ensure optimal performance.
 	- Service `wasabi_cloud_storage`: All files and folders under this folder path will be searched for files to sync.
+- `primary_always_encrypted` (Boolean) Field usage depends on `service` value: 
+	- Service `sap_oracle`: Set to `true` to require TLS when connecting to the primary database. Defaults to the value of `alwaysEncrypted`.
+- `primary_database` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The SID, service name, or PDB service name of the primary database. Required when Active Data Guard is enabled.
+- `primary_db_host` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The host of the primary database. Required when Active Data Guard is enabled.
+- `primary_db_port` (Number) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The listener port of the primary database. Required when Active Data Guard is enabled.
 - `primary_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `care_quality_commission`: Your Care Quality Commission primary key.
 - `primary_keys` (Set of String) Field usage depends on `service` value: 
@@ -2971,6 +3235,8 @@ Read-Only:
 	- Service `marketo`: Use BULK for both LEAD and ACTIITIES
 - `private_access_token` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `purple_dot`: Your PurpleDot Private access token.
+- `private_app_access_token` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `hubspot`: Access token for private custom app authentication.
 - `private_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `absorb_lms`: Your Absorb LMS REST API private key.
 	- Service `adobe_analytics`: The complete contents of your private key file including the start and end tags (`----BEGIN PRIVATE KEY----` to `----END PRIVATE KEY----`).
@@ -2996,6 +3262,7 @@ Read-Only:
 	- Service `webconnex`: Your Webconnex product.
 - `profiles` (Set of String) Field usage depends on `service` value: 
 	- Service `amazon_ads`: Specific User Profile IDs to sync. Must be populated if `sync_mode` is set to `SpecificProfiles`.
+	- Service `amazon_dsp`: your Amazon DSP profiles pass it inside an Array list.
 	- Service `google_analytics`: Specific User Profile IDs to sync.  Must be populated if `syncMode` is set to `SpecificAccounts`.
 	- Service `google_analytics_mcf`: Specific User Profile IDs to sync.  Must be populated if `sync_mode` is set to `SPECIFIC_ACCOUNTS`.
 - `profiles_amazon_dsp` (String) Field usage depends on `service` value: 
@@ -3008,6 +3275,7 @@ Read-Only:
 	- Service `bigquery_db`: BigQuery project ID
 	- Service `google_analytics_360`: The project ID.
 	- Service `google_analytics_4_export`: The Project ID.
+	- Service `google_cloud_billing`: ID of the project that contains the Cloud Billing export dataset
 	- Service `mixpanel`: Project ID
 - `project_ids` (String) Field usage depends on `service` value: 
 	- Service `sentry`: Your Sentry project IDs.
@@ -3022,6 +3290,7 @@ Read-Only:
 	- Service `google_analytics_4`: The array of strings in the `properties/{id}` format where `id` is a Google Analytics 4 property identifier. Must be populated if `sync_mode` is set to `SPECIFIC_ACCOUNTS`.
 - `property_id` (String) Field usage depends on `service` value: 
 	- Service `cloudbeds`: Your Cloudbeds property IDs.
+- `proxy_host_config_key` (String)
 - `public_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `aurora`: Public Key
 	- Service `aurora_postgres`: Public Key
@@ -3087,7 +3356,7 @@ Read-Only:
 	- Service `azure_postgres`: Publication name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 	- Service `google_cloud_postgresql`: Publication name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 	- Service `heroku_postgres`: Publication name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
-	- Service `postgres`: Publication name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
+	- Service `postgres`: Publication name. Specify only for `"update_method": "WAL_PGOUTPUT"`.
 	- Service `postgres_rds`: Publication name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 - `publisher_id` (String) Field usage depends on `service` value: 
 	- Service `skimlinks`: Your Skimlinks publisher ID.
@@ -3112,6 +3381,7 @@ Read-Only:
 	- Service `ftp`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
 	- Service `gcs`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
 	- Service `google_drive`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
+	- Service `local_file_system`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
 	- Service `s3`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
 	- Service `s3_compatible_storage`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
 	- Service `sftp`: You can specify the enclosing character used in your CSVs here. Fivetran will consider " as the quote character if this field is empty and quote_character_enabled is set to true.
@@ -3124,6 +3394,7 @@ Read-Only:
 	- Service `ftp`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
 	- Service `gcs`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
 	- Service `google_drive`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
+	- Service `local_file_system`: If you don't want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
 	- Service `s3`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
 	- Service `s3_compatible_storage`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
 	- Service `sftp`: If you don’t want to use an enclosing character while processing the files, set the value to false. By default, the value is set to true and is considered " as quote character.
@@ -3133,8 +3404,14 @@ Read-Only:
 - `rate_limit_plan` (String) Field usage depends on `service` value: 
 	- Service `toggl_track`: Your Toggl Track plan type.
 	- Service `vimeo`: Your Vimeo rate limit plan.
+- `redo_log_source` (String) Field usage depends on `service` value: 
+	- Service `oracle`: Default value: `ONLINE_AND_ARCHIVE`. Where Fivetran reads redo logs from. Supported values: - `ONLINE_AND_ARCHIVE` - Fivetran reads online redo logs, and archived redo logs when needed. - `ARCHIVE_FROM_ORACLE` - Fivetran reads only archived redo logs, through the Oracle database. Applies to the Binary Log Reader update method.
+	- Service `oracle_ebs`: Default value: `ONLINE_AND_ARCHIVE`. Where Fivetran reads redo logs from. Supported values: - `ONLINE_AND_ARCHIVE` - Fivetran reads online redo logs, and archived redo logs when needed. - `ARCHIVE_FROM_ORACLE` - Fivetran reads only archived redo logs, through the Oracle database. Applies to the Binary Log Reader update method.
+	- Service `oracle_rac`: Default value: `ONLINE_AND_ARCHIVE`. Where Fivetran reads redo logs from. Supported values: - `ONLINE_AND_ARCHIVE` - Fivetran reads online redo logs, and archived redo logs when needed. - `ARCHIVE_FROM_ORACLE` - Fivetran reads only archived redo logs, through the Oracle database. Applies to the Binary Log Reader update method.
+	- Service `oracle_rds`: Default value: `ONLINE_AND_ARCHIVE`. Where Fivetran reads redo logs from. Supported values: - `ONLINE_AND_ARCHIVE` - Fivetran reads online redo logs, and archived redo logs when needed. - `ARCHIVE_FROM_ORACLE` - Fivetran reads only archived redo logs, through the Oracle database. Applies to the Binary Log Reader update method.
 - `refresh_token` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `ironsource`: Your Ironsource `Client Secret`.
+	- Service `shiphero`: The Refresh Token of a ShipHero Third-Party Developer.
 - `refresh_token_expires_at` (String) Field usage depends on `service` value: 
 	- Service `pinterest_ads`: The expiration date of the refresh token. Unix timestamp in seconds
 - `region` (String) Field usage depends on `service` value: 
@@ -3146,7 +3423,7 @@ Read-Only:
 	- Service `appcues`: Your Appcues region.
 	- Service `atlassian_ops_genie`: Your company's Osgenie region (usually **company**.opsgenie.com)
 	- Service `awin`: Your Awin Region.
-	- Service `aws_lambda`: The AWS region code for the DynamoDB instance.
+	- Service `aws_lambda`: The AWS region code for the Lambda function.
 	- Service `bigin_by_zoho_crm`: Your Bigin by Zoho CRM Region
 	- Service `brightflag`: Your Brightflag region.
 	- Service `concur`: The region.
@@ -3164,6 +3441,7 @@ Read-Only:
 	- Service `on24`: Your ON24 region.
 	- Service `pendo`: The Pendo account region.
 	- Service `proofpoint_security_awareness`: Your Proofpoint Security Awareness Region.
+	- Service `pylon_support_platform`: The region of your Pylon Support Platform account. If your account is in the EU (tokens generated at app.eu.usepylon.com), provide `api.eu`. Otherwise provide `api`.
 	- Service `recurly`: Your Recurly region.
 	- Service `ringover`: Your Ringover region.
 	- Service `samsara`: The region of your Samsara account. For instance, if your region is `EUROPE`, provide `eu.samsara` in the `Region` field. If your region is not in Europe, provide `samsara`.
@@ -3206,7 +3484,7 @@ Read-Only:
 	- Service `azure_postgres`: Replication slot name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 	- Service `google_cloud_postgresql`: Replication slot name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 	- Service `heroku_postgres`: Replication slot name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
-	- Service `postgres`: Replication slot name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
+	- Service `postgres`: Replication slot name. Specify only for `"update_method": "WAL_PGOUTPUT"`.
 	- Service `postgres_rds`: Replication slot name. Specify only for `"updated_method": "WAL_PGOUTPUT"`.
 - `report_configs` (Attributes Set) Field usage depends on `service` value: 
 	- Service `yahoo_dsp`: Specify the reports you want to sync. This is optional. (see [below for nested schema](#nestedatt--config--report_configs))
@@ -3235,6 +3513,12 @@ Read-Only:
 	- Service `youtube_analytics`: The name of report of which connector will sync the data.
 - `report_url` (String) Field usage depends on `service` value: 
 	- Service `workday`: URL for a live custom report.
+- `reporting_api_host` (String) Field usage depends on `service` value: 
+	- Service `culture_amp`: Optional. Your Culture Amp account host for the Reporting API, including the data center prefix if your account has one. To sync survey data, you must set `reportingApiHost`, `reportingApiUsername`, and `reportingApiToken`.
+- `reporting_api_token` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `culture_amp`: Optional. Your Culture Amp Reporting API token. To sync survey data, you must set `reportingApiHost`, `reportingApiUsername`, and `reportingApiToken`.
+- `reporting_api_username` (String) Field usage depends on `service` value: 
+	- Service `culture_amp`: Optional. The email address of the Culture Amp user who generated the Reporting API token. To sync survey data, you must set `reportingApiHost`, `reportingApiUsername`, and `reportingApiToken`.
 - `reports` (Attributes Set) Field usage depends on `service` value: 
 	- Service `double_click_campaign_manager`: List of reports
 	- Service `double_click_publishers`: The list of reports. We create a table within the schema for each report.
@@ -3245,6 +3529,7 @@ Read-Only:
 	- Service `google_search_ads_360`: The list of reports. Each report corresponds to a table within the schema to which connector syncs the data.
 	- Service `google_search_console`: The list of reports. Each report corresponds to a table within the schema to which connector syncs the data.
 	- Service `klaviyo`: *  custom report(s)
+	- Service `openai_ads_reports`: Custom reports. Each report lands in its own destination table, in addition to the prebuilt reports and metadata tables that are always synced.
 	- Service `workday`: The list of reports. Each report corresponds to a table within the schema to which connector will sync the data.
 	- Service `workday_adaptive`: Custom Report (see [below for nested schema](#nestedatt--config--reports))
 - `reports_linkedin_ads` (Set of String) Field usage depends on `service` value: 
@@ -3258,6 +3543,10 @@ Read-Only:
 - `rest_api_limit` (Number) Field usage depends on `service` value: 
 	- Service `pardot`: The number of API calls that the connector should not exceed in a day. Default REST API call limit per day: 150,000.
 	- Service `pardot_sandbox`: The number of API calls that the connector should not exceed in a day. Default REST API call limit per day: 150,000.
+- `resync_on_timeframe_change` (Boolean) Field usage depends on `service` value: 
+	- Service `adobe_analytics`: Parameter defining whether a change of `timeframe_months` updates the historical sync range of report tables during the next connector sync. When `false`, the new time frame is applied only after a historical resync of the connector or of a table. Default value: `TRUE`.
+	- Service `facebook_ads`: Parameter defining whether a change of `timeframe_months` updates the historical sync range of report tables during the next connector sync. When `false`, a longer time frame is applied only after a historical resync of the connector or of a table, while a shorter one still applies during the next connector sync. Default value: `TRUE`.
+	- Service `reddit_ads`: Parameter defining whether a change of `timeframe_months` updates the historical sync range of report tables during the next connector sync. When `false`, a longer time frame is applied only after a historical resync of the connector, while a shorter time frame is still applied during the next connector sync. Default value: `TRUE`.
 - `return_full_schedule` (String) Field usage depends on `service` value: 
 	- Service `assembled`: Your Assembled ReturnFullSchedule Query param for Activity table.
 - `rfc_library_path` (String) Field usage depends on `service` value: 
@@ -3284,19 +3573,26 @@ Read-Only:
 	- Service `magento_mysql_rds`: The ARN of the IAM role with RDS permissions. Required if the authentication method is `AWS_IAM` in the SaaS Deployment model.
 	- Service `maria_rds`: The ARN of the IAM role with RDS permissions. Required if the authentication method is `AWS_IAM` in the SaaS Deployment model.
 	- Service `mysql_rds`: The ARN of the IAM role with RDS permissions. Required if the authentication method is `AWS_IAM` in the SaaS Deployment model.
+	- Service `postgres`: The ARN of the IAM role with RDS permissions. Required if the authentication method is `AWS_IAM` in the SaaS Deployment model. Omit for Hybrid Deployment.
 	- Service `s3`: The Role ARN required for authentication. Required for connector creation when syncing using private bucket.
 	- Service `segment`: The Role ARN required for authentication. Must be populated if `sync_type` is set to `S3`.
 	- Service `sql_server`: The ARN of the IAM role that has access to the S3 bucket.
+- `rollback_strategy` (String) Field usage depends on `service` value: 
+	- Service `servicenow`: When to apply the rollback window: `EVERY_SYNC` applies it on every incremental sync, `DAILY` applies it once a day. The default is `DAILY`.
 - `rollback_window` (Number) Field usage depends on `service` value: 
 	- Service `appsflyer`: Rollback window
-	- Service `servicenow`: Set a rollback window between 0 and 7 days. The default is 0 days.
+	- Service `servicenow`: Set a rollback window between 0 and 90 minutes, between 0 and 48 hours, or between 0 and 7 days, depending on `rollback_window_unit`. The default is 0.
 	- Service `splunk`: Set a rollback window between 0 and 7 days. The default is 2 days.
 - `rollback_window_size` (Number) Field usage depends on `service` value: 
 	- Service `bingads`: A period of time in days during which a conversion is recorded.
+- `rollback_window_unit` (String) Field usage depends on `service` value: 
+	- Service `servicenow`: The unit of the rollback window: `MINUTES`, `HOURS`, or `DAYS`. The default is `DAYS`.
 - `root_resource_id` (String) Field usage depends on `service` value: 
 	- Service `oracle_fusion_field_service`: Your Oracle Fusion Field Service rootresourceId.
 - `s3_bucket` (String) Field usage depends on `service` value: 
 	- Service `webhooks`: The S3 bucket name. Required if `bucket_service` is set to `S3`.
+- `s3_credential` (Attributes) Field usage depends on `service` value: 
+	- Service `email`: Configuration for Amazon S3 storage. (see [below for nested schema](#nestedatt--config--s3_credential))
 - `s3_export_bucket` (String) Field usage depends on `service` value: 
 	- Service `braze`: Your S3 user export bucket. Required if `AWS_S3` is the `export_storage_type`
 - `s3_export_external_id` (String) Field usage depends on `service` value: 
@@ -3334,6 +3630,8 @@ Read-Only:
 	- Service `gocardless`: Your GoCardless account type.
 - `sandbox_name` (String) Field usage depends on `service` value: 
 	- Service `adobe_experience_platform`: Your Adobe Experience Platform sandbox name.
+- `sap_connection_mode` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The SAP Oracle connection mode. Supported values: `DIRECT`, `NETWEAVER`. Default value: `DIRECT`.
 - `sap_hana_connection_mode` (String) Field usage depends on `service` value: 
 	- Service `sap_hana_db`: Connection mode for SAP HANA database (DIRECT or NETWEAVER)
 - `sap_router` (String) Field usage depends on `service` value: 
@@ -3341,6 +3639,7 @@ Read-Only:
 - `sap_schema` (String) Field usage depends on `service` value: 
 	- Service `db2i_hva`: The SAP schema.
 	- Service `db2i_sap_hva`: SAP schema name.
+	- Service `sap_oracle`: The SAP schema name.
 	- Service `sql_server_hva`: SAP Schema Name. Required only for High-Volume Agent SAP ECC connector.
 	- Service `sql_server_sap_ecc_hva`: SAP Schema Name.
 - `sap_source_schema` (String) Field usage depends on `service` value: 
@@ -3370,6 +3669,8 @@ Read-Only:
 	- Service `aws_msk`: If `sasl_mechanism` is set to `SCRAM_SHA_512`, enter your secret's `saslScram512Key`.
 - `schema_name` (String) Field usage depends on `service` value: 
 	- Service `sap_hana_db`: SAP schema name
+- `schema_registry_auth_method` (String) Field usage depends on `service` value: 
+	- Service `confluent_cloud`: Schema Registry authentication method. Use API_KEY for API Key/Secret or OAUTH for OAuth 2.0 client credentials flow.
 - `schema_registry_credentials_source` (String) Field usage depends on `service` value: 
 	- Service `apache_kafka`: Schema Registry Credentials source
 	- Service `aws_msk`: Schema Registry Credentials source
@@ -3418,6 +3719,7 @@ Read-Only:
 	- Service `checkr`: Your Checkr secret key.
 	- Service `ezofficeinventory`: Your EZOfficeInventory API secret key.
 	- Service `gcs`: Your JSON Private Key. Used to authorize service account. Required if you use a Custom Service Account to authenticate the storage bucket.
+	- Service `google_cloud_billing`: Private key of the customer service account. If specified, your service account will be used to read the data instead of the Fivetran-managed service account.
 	- Service `ironsource`: Your Ironsource `Client ID`.
 	- Service `line_ads`: Your LINE Ads secret key.
 	- Service `mailjet`: Your Mailjet secret key.
@@ -3437,6 +3739,8 @@ Read-Only:
 	- Service `azure_function`: The list of secrets that should be passed to the function at runtime.
 	- Service `connector_sdk`: The list of secrets that should be passed to the function at runtime.
 	- Service `google_cloud_function`: The list of secrets that should be passed to the function at runtime. (see [below for nested schema](#nestedatt--config--secrets_list))
+- `secrets_list_connector_sdk` (Attributes Set) Field usage depends on `service` value: 
+	- Service `connector_sdk`: The list of secrets passed to the function at runtime. When you update a connection (PATCH), secrets are merged with the existing set by key. A `null` value deletes a key; any other value sets or overwrites it, and keys omitted from the request remain unchanged. You cannot specify the same key more than once in a request. (see [below for nested schema](#nestedatt--config--secrets_list_connector_sdk))
 - `secured_signon_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `db2z`: Application secret key registered in RACF for the application. Used to generate a PassTicket when `authentication_method` is `LEGACY_PASS_TICKET` or `ENHANCED_PASS_TICKET`.
 - `security_protocol` (String) Field usage depends on `service` value: 
@@ -3545,12 +3849,13 @@ Read-Only:
 - `signature_encoding` (String) Field usage depends on `service` value: 
 	- Service `webhooks`: This is used in HMAC auth method to decode and verify the signature. Supported encodings BASE64 and HEXA_DECIMAL. Default: BASE64
 - `signer_public_key` (String) Field usage depends on `service` value: 
-	- Service `azure_blob_storage`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
-	- Service `ftp`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
-	- Service `gcs`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
-	- Service `s3`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
-	- Service `s3_compatible_storage`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
-	- Service `sftp`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
+	- Service `azure_blob_storage`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `ftp`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `gcs`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `local_file_system`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `s3`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `s3_compatible_storage`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
+	- Service `sftp`: The contents of the signer's public key file. This is optional — if you don't provide the key, we decrypt the files without verifying their signatures.
 	- Service `wasabi_cloud_storage`: The contents of the signer's public key file. Must be populated if `use_pgp_encryption_options` is set to `true` and PGP encrypted files are signed.
 - `site_address` (String) Field usage depends on `service` value: 
 	- Service `teamwork`: Your Teamwork site address.
@@ -3572,6 +3877,7 @@ Read-Only:
 	- Service `gcs`: We will skip over the number of lines specified at the end so as to not introduce aberrant data into your destination.
 	- Service `google_drive`: We will skip over the number of lines specified at the end so as to not introduce aberrant data into your destination.
 	- Service `kinesis`: Enter 1 or greater
+	- Service `local_file_system`: We will skip over the number of lines specified at the end so as to not introduce aberrant data into your destination.
 	- Service `s3`: We will skip over the number of lines specified at the end to avoid introducing aberrant data into your destination.
 	- Service `s3_compatible_storage`: We will skip over the number of lines specified at the end to avoid introducing aberrant data into your destination.
 	- Service `sftp`: We will skip over the number of lines specified at the end so as to not introduce aberrant data into your destination.
@@ -3587,6 +3893,7 @@ Read-Only:
 	- Service `gcs`: We will skip over the number of lines specified before syncing data.
 	- Service `google_drive`: We will skip over the number of lines specified before syncing data.
 	- Service `kinesis`: Enter 1 or greater
+	- Service `local_file_system`: We will skip over the number of lines specified before syncing data.
 	- Service `s3`: We will skip over the number of lines specified before syncing data.
 	- Service `s3_compatible_storage`: We will skip over the number of lines specified before syncing data.
 	- Service `sftp`: We will skip over the number of lines specified before syncing data.
@@ -3619,6 +3926,63 @@ Read-Only:
 	- Service `microsoft_dynamics_365_fno`: The file type of the source files. Supported file types are `CSV` and `PARQUET`.
 - `source_name` (String) Field usage depends on `service` value: 
 	- Service `consensus_demo_automation_platform`: Your Consensus Demo Automation Platform source name.
+- `specific_profiles` (Set of String) Field usage depends on `service` value: 
+	- Service `amazon_attribution`: The Amazon Advertising profiles whose data you want to sync. Leave this parameter blank to sync all profiles available to the authorized Amazon Attribution account. You cannot modify the value after you complete the connection setup.
+- `ssh_algorithm` (String) Field usage depends on `service` value: 
+	- Service `adobe_analytics_data_feed`: SSH Key Type
+	- Service `apache_kafka`: SSH Key Type
+	- Service `aurora`: SSH Key Type
+	- Service `aurora_postgres`: SSH Key Type
+	- Service `aveva_pi`: SSH Key Type
+	- Service `aws_msk`: SSH Key Type
+	- Service `azure_blob_storage`: SSH Key Type
+	- Service `azure_cosmos_for_mongo`: SSH Key Type
+	- Service `azure_postgres`: SSH Key Type
+	- Service `azure_service_bus`: SSH Key Type
+	- Service `azure_sql_db`: SSH Key Type
+	- Service `azure_sql_managed_db`: SSH Key Type
+	- Service `cockroachdb`: SSH Key Type
+	- Service `confluent_cloud`: SSH Key Type
+	- Service `db2i_hva`: SSH Key Type
+	- Service `db2i_sap_hva`: SSH Key Type
+	- Service `db2luw`: SSH Key Type
+	- Service `db2z`: SSH Key Type
+	- Service `documentdb`: SSH Key Type
+	- Service `elastic_cloud`: SSH Key Type
+	- Service `elastic_cloud_serverless`: SSH Key Type
+	- Service `epic_clarity`: SSH Key Type
+	- Service `es_self_hosted`: SSH Key Type
+	- Service `google_cloud_mysql`: SSH Key Type
+	- Service `google_cloud_postgresql`: SSH Key Type
+	- Service `google_cloud_sqlserver`: SSH Key Type
+	- Service `heroku_kafka`: SSH Key Type
+	- Service `heroku_postgres`: SSH Key Type
+	- Service `magento_mysql`: SSH Key Type
+	- Service `magento_mysql_rds`: SSH Key Type
+	- Service `maria`: SSH Key Type
+	- Service `maria_azure`: SSH Key Type
+	- Service `maria_rds`: SSH Key Type
+	- Service `mongo`: SSH Key Type
+	- Service `mongo_sharded`: SSH Key Type
+	- Service `mysql`: SSH Key Type
+	- Service `mysql_azure`: SSH Key Type
+	- Service `mysql_rds`: SSH Key Type
+	- Service `opendistro`: SSH Key Type
+	- Service `opensearch`: SSH Key Type
+	- Service `postgres`: SSH Key Type
+	- Service `postgres_rds`: SSH Key Type
+	- Service `salesforce_marketing_cloud`: SSH Key Type
+	- Service `sap_hana_db`: SSH Key Type
+	- Service `sap_odata`: SSH Key Type
+	- Service `sap_oracle`: SSH Key Type
+	- Service `sql_server`: SSH Key Type
+	- Service `sql_server_hva`: SSH Key Type
+	- Service `sql_server_rds`: SSH Key Type
+	- Service `sql_server_sap_ecc_hva`: SSH Key Type
+- `ssh_private_key` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `sftp`: The contents of the SSH private key file. Required when `auth_method` is `CUSTOMER_SUPPLIED_KEYPAIR`.
+- `ssh_private_key_passphrase` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `sftp`: The passphrase for the SSH private key. Required when `auth_method` is `CUSTOMER_SUPPLIED_KEYPAIR` and the private key is passphrase-protected.
 - `storage_account_name` (String) Field usage depends on `service` value: 
 	- Service `azure_blob_storage`: The name of the Azure Storage account.
 	- Service `microsoft_dynamics_365_fno`: The name of the Azure Storage account.
@@ -3628,7 +3992,7 @@ Read-Only:
 	- Service `reviewsio`: Your REVIEWS.io store ID
 - `sub_collections` (Set of String) Field usage depends on `service` value: 
 	- Service `firebase`: List of nested collections to sync. Only specified subCollections can be synced.
-- `sub_domain` (String) Field usage depends on `service` value: 
+- `sub_domain` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `absorb_lms`: Your Absorb LMS subdomain.
 	- Service `activecampaign`: Your ActiveCampaign sub-domain.
 	- Service `acumatica`: Your Acumatica subdomain.
@@ -3652,12 +4016,13 @@ Read-Only:
 	- Service `concord`: Your Concord Sub Domain.
 	- Service `contrast_security`: Your Contrast Security subdomain.
 	- Service `customerio`: Your Customer.io region-specific Subdomain.
-	- Service `dbt_cloud`: Your dbt Cloud API server region.
+	- Service `dbt_cloud`: Your dbt platform API server region.
 	- Service `deputy`: Your Deputy subdomain.
 	- Service `docebo`: Your Docebo subdomain.
 	- Service `drata`: Your Drata sub_domain.
 	- Service `eventsforce`: Your Eventsforce subdomain.
 	- Service `ezofficeinventory`: Your EZOfficeInventory Subdomain.
+	- Service `five9`: The subdomain environment for your Five9 region.
 	- Service `fountain`: Your Fountain subdomain.
 	- Service `freshchat`: Your Freshchat Sub Domain
 	- Service `gainsight_customer_success`: The subdomain of your Gainsight Customer Success account.
@@ -3678,11 +4043,12 @@ Read-Only:
 	- Service `lucca`: Your Lucca subdomain.
 	- Service `mailgun`: Your Mailgun subdomain.
 	- Service `matomo`: Your Matomo subdomain.
-	- Service `maxio_chargify`: Enter Your Subdomain.
+	- Service `maxio_chargify`: Your Maxio Chargify subdomain.
 	- Service `myosh`: Your myosh subdomain.
 	- Service `namely`: Your Namely subdomain.
 	- Service `nylas`: Your Nylas subdomain.
 	- Service `odoo`: Your Odoo subdomain.
+	- Service `odoo_synconics`: Your Odoo subdomain.
 	- Service `okta`: Your Okta subdomain.
 	- Service `onetrust`: Your OneTrust subdomain.
 	- Service `oracle_fusion_field_service`: Your Oracle Fusion Field Service subDomain.
@@ -3731,6 +4097,7 @@ Read-Only:
 	- Service `ibacos`: Your IBACOS server.
 	- Service `jama_software`: Your Jama Software subdomain.
 	- Service `klarna`: Your Klarna subdomain.
+	- Service `kyriba`: Your Kyriba subdomain.
 	- Service `learnupon`: Your LearnUpon subdomain.
 	- Service `maxio_saasoptics`: Your Maxio SaaSOptics subdomain.
 	- Service `medallia`: Medallia subdomain
@@ -3780,6 +4147,19 @@ Read-Only:
 	- Service `salesforce_sandbox`: Enable this option to sync formula fields directly (default value = `false`)
 - `sync_highly_sensitive_data` (Boolean) Field usage depends on `service` value: 
 	- Service `hubspot`: Enable syncing of highly sensitive data fields from HubSpot. When enabled, sensitive data syncing is also automatically enabled.
+- `sync_inconsistent_rows` (Boolean) Field usage depends on `service` value: 
+	- Service `azure_blob_storage`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `box`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `dropbox`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `email`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `ftp`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `gcs`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `google_drive`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `local_file_system`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `s3`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `s3_compatible_storage`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `sftp`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
+	- Service `share_point`: When enabled, Fivetran syncs rows with fewer or more columns than the header row. For rows with fewer columns, Fivetran adds NULL values for the missing columns. For rows with extra columns, Fivetran names them `column_position`. When disabled, Fivetran handles inconsistent rows according to your error-handling settings.
 - `sync_metadata` (Boolean) Field usage depends on `service` value: 
 	- Service `facebook_ads`: Parameter defining whether to enable or disable metadata synchronisation. Default value: `TRUE`.
 - `sync_method` (String) Field usage depends on `service` value: 
@@ -3836,8 +4216,8 @@ Read-Only:
 	- Service `sftp`: Optional. Set to true to sync files from nested folders within the specified folder.
 	- Service `share_point`: Optional. Set to true to sync files from nested folders within the specified folder.
 - `sync_pack_mode` (String) Field usage depends on `service` value: 
-	- Service `cosmos`: The packing mode type. Supported values:`STANDARD_UNPACKED_MODE`- Unpacks _one_ layer of nested fields and infers types.`PACKED_MODE`- Delivers packed data as a single destination column value.Learn more in our [Azure Cosmos DB Sync Pack Mode Options documentation](https://fivetran.com/docs/connectors/databases/cosmos#packmodeoptions).
-	- Service `documentdb`: Indicates whether synced data will be packed into a single entry(column), or unpacked with one layer of nested fields.
+	- Service `cosmos`: The packing mode type. Supported values:`STANDARD_UNPACKED_MODE`- Unpacks _one_ layer of nested fields and infers types.`PACKED_MODE`- Delivers packed data as a single destination column value.Learn more in our [Azure Cosmos DB pack modes documentation](https://fivetran.com/docs/connectors/databases/cosmos#packmodes).
+	- Service `documentdb`: Legacy alias for `packing_mode`. Indicates whether synced data will be packed into a single entry(column), or unpacked with one layer of nested fields.
 - `sync_permissions` (Boolean) Field usage depends on `service` value: 
 	- Service `google_drive`: Optional. Set to true to sync per-user file access permissions to control visibility in downstream applications.
 	- Service `share_point`: Optional. Set to true to sync per-user file access permissions to control visibility in downstream applications.
@@ -3855,7 +4235,8 @@ Read-Only:
 	- Service `confluent_cloud`: Kafka sync type.  Unpacked messages must be valid JSON.
 	- Service `heroku_kafka`: Heroku Kafka sync type.  Unpacked messages must be valid JSON.
 	- Service `segment`: The Segment connector sync type.
-- `sysnr` (String)
+- `sysnr` (String) Field usage depends on `service` value: 
+	- Service `sap_oracle`: The SAP NetWeaver system number. Required when `sapConnectionMode` is `NETWEAVER`.
 - `system_id` (String) Field usage depends on `service` value: 
 	- Service `hana_sap_hva_ecc_netweaver`: Unique identifier sapsid of the SAP system. This field is displayed only when the REMOTE SERVICE IDENTIFICATION is set to System ID.
 	- Service `hana_sap_hva_s4_netweaver`: Unique identifier sapsid of the SAP system. This field is displayed only when the REMOTE SERVICE IDENTIFICATION is set to System ID.
@@ -3903,6 +4284,7 @@ Read-Only:
 	- Service `oracle_rac`: TDE wallet password. Required for password based wallet.
 	- Service `oracle_sap_hva`: TDE wallet password. Required for password based wallet.
 	- Service `oracle_sap_hva_netweaver`: TDE wallet password. Required for password based wallet.
+	- Service `sap_oracle`: The TDE wallet password. Required for password-based wallets.
 - `team_id` (String) Field usage depends on `service` value: 
 	- Service `asana`: Team ID
 - `technical_account_id` (String) Field usage depends on `service` value: 
@@ -3943,11 +4325,13 @@ Read-Only:
 - `test_table_name` (String) Field usage depends on `service` value: 
 	- Service `sap_hana`: testTableName
 	- Service `sap_s4hana`: testTableName
+- `threads_user_id` (String) Field usage depends on `service` value: 
+	- Service `threads`: Your Threads user ID.
 - `time_zone` (String) Field usage depends on `service` value: 
 	- Service `pardot`: The time zone configured in your Pardot instance. An empty value defaults to `UTC+00:00`.
 	- Service `pardot_sandbox`: The time zone configured in your Pardot instance. An empty value defaults to `UTC+00:00`.
 - `timeframe_months` (String) Field usage depends on `service` value: 
-	- Service `adobe_analytics`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector has been created. Default value: `TWELVE` .
+	- Service `adobe_analytics`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will update the historical sync range of report tables during the next connector sync, unless `resync_on_timeframe_change` is `false`. Default value: `TWELVE` .
 	- Service `adroll`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `TWELVE`.
 	- Service `apple_search_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once connection is created.  NOTE: The more months of reporting data you sync, the longer your initial sync will take.
 	- Service `bingads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `SIX`.
@@ -3955,7 +4339,7 @@ Read-Only:
 	- Service `double_click_campaign_manager`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will trigger a re-sync for enabled reports during the next connector sync. Default value: `TWELVE`.
 	- Service `double_click_publishers`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will trigger a re-sync for enabled reports during the next connector sync.
 	- Service `facebook`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
-	- Service `facebook_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
+	- Service `facebook_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will update the historical sync range of report tables during the next connector sync, unless `resync_on_timeframe_change` is `false`. Default value: `THREE`.
 	- Service `google_ads`: The number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will trigger a re-sync for enabled custom and prebuilt reports during the next connector sync. Default value: `TWELVE`.
 	- Service `google_analytics`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will trigger a re-sync for enabled reports during the next connector sync. The default value: `TWELVE`.
 	- Service `google_analytics_4`: The number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will trigger a re-sync for enabled reports during the next connector sync. The default value: `TWELVE`.
@@ -3968,11 +4352,11 @@ Read-Only:
 	- Service `linkedin_ads`: Number of months for which to query reporting data included in the initial sync. This number cannot be modified once the connector is created. Default value: `ALL_TIME`.
 	- Service `outbrain`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once connection is created.  NOTE: The more months of reporting data you sync, the longer your initial sync will take.
 	- Service `pinterest_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
-	- Service `reddit_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `TWELVE`.
+	- Service `reddit_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. A change of this value will update the historical sync range of report tables during the next connector sync, unless `resync_on_timeframe_change` is `false`. Default value: `TWELVE`.
 	- Service `snapchat_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `TWELVE`.
 	- Service `spotify_ads`: The number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `SIX`.
 	- Service `taboola`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once connection is created.  NOTE: The more months of reporting data you sync, the longer your initial sync will take.
-	- Service `the_trade_desk`: Number of months' worth of data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
+	- Service `the_trade_desk`: Number of months' worth of data you'd like to include in your initial sync. Increasing this value does not automatically backfill older data for tables that have already synced; trigger a resync for those tables to apply the new time frame. Default value: `THREE`.
 	- Service `tiktok_ads`: Number of months' worth of reporting data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
 	- Service `twitter`: Number of months' worth of data you'd like to include in your initial sync. This cannot be modified once the connector is created. Default value: `THREE`.
 	- Service `twitter_ads`: Historical sync timeframe in months.
@@ -4017,6 +4401,8 @@ Read-Only:
 	- Service `azure_service_bus`: The comma-separated list of topics which should be synced. Required if you do not have manage permissions
 - `tracking_subscription_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `dsv`: Your DSV Tracking subscription key.
+- `trailing_sync_enabled` (Boolean) Field usage depends on `service` value: 
+	- Service `marketo`: Enable lookback window for activities
 - `trust_store_type` (String) Field usage depends on `service` value: 
 	- Service `heroku_kafka`: Trust Store Type
 - `trusted_cert` (String, Sensitive) Field usage depends on `service` value: 
@@ -4042,6 +4428,7 @@ Read-Only:
 	- Service `dynamics_365_fo`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `ehr`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `elastic_cloud`: SSH host, specify only to connect using an SSH tunnel (do not use a load balancer).
+	- Service `elastic_cloud_serverless`: SSH host, specify only to connect using an SSH tunnel (do not use a load balancer).
 	- Service `epic_clarity`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `es_self_hosted`: SSH host, specify only to connect using an SSH tunnel (do not use a load balancer).
 	- Service `google_cloud_mysql`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
@@ -4076,6 +4463,8 @@ Read-Only:
 	- Service `postgres_rds`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `sap_hana`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `sap_hana_db`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
+	- Service `sap_odata`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
+	- Service `sap_oracle`: SSH host. Specify only when connecting via an SSH tunnel (do not use a load balancer).
 	- Service `sap_s4hana`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
 	- Service `sftp`: Tunnel host address, specify only to connect via SSH tunnel.
 	- Service `sql_server`: SSH host, specify only to connect via an SSH tunnel (do not use a load balancer).
@@ -4100,6 +4489,7 @@ Read-Only:
 	- Service `dynamics_365_fo`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `ehr`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `elastic_cloud`: SSH port, specify only to connect using an SSH tunnel.
+	- Service `elastic_cloud_serverless`: SSH port, specify only to connect using an SSH tunnel.
 	- Service `epic_clarity`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `es_self_hosted`: SSH port, specify only to connect using an SSH tunnel.
 	- Service `google_cloud_mysql`: SSH port, specify only to connect via an SSH tunnel.
@@ -4134,6 +4524,8 @@ Read-Only:
 	- Service `postgres_rds`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `sap_hana`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `sap_hana_db`: SSH port, specify only to connect via an SSH tunnel.
+	- Service `sap_odata`: SSH port, specify only to connect via an SSH tunnel.
+	- Service `sap_oracle`: SSH port. Specify only when connecting via an SSH tunnel.
 	- Service `sap_s4hana`: SSH port, specify only to connect via an SSH tunnel.
 	- Service `sftp`: Tunnel port, specify only to connect via SSH tunnel.
 	- Service `sql_server`: SSH port, specify only to connect via an SSH tunnel.
@@ -4158,6 +4550,7 @@ Read-Only:
 	- Service `dynamics_365_fo`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `ehr`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `elastic_cloud`: SSH user, specify only to connect using an SSH tunnel.
+	- Service `elastic_cloud_serverless`: SSH user, specify only to connect using an SSH tunnel.
 	- Service `epic_clarity`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `es_self_hosted`: SSH user, specify only to connect using an SSH tunnel.
 	- Service `google_cloud_mysql`: SSH user, specify only to connect via an SSH tunnel.
@@ -4192,6 +4585,8 @@ Read-Only:
 	- Service `postgres_rds`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `sap_hana`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `sap_hana_db`: SSH user, specify only to connect via an SSH tunnel.
+	- Service `sap_odata`: SSH user, specify only to connect via an SSH tunnel.
+	- Service `sap_oracle`: SSH user. Specify only when connecting via an SSH tunnel.
 	- Service `sap_s4hana`: SSH user, specify only to connect via an SSH tunnel.
 	- Service `sftp`: Tunnel user, specify only to connect via SSH tunnel.
 	- Service `sql_server`: SSH user, specify only to connect via an SSH tunnel.
@@ -4216,7 +4611,7 @@ Read-Only:
 	- Service `clarity`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
 	- Service `dynamics_365_fo`: Update Method
 	- Service `ehr`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
-	- Service `epic_clarity`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
+	- Service `epic_clarity`: Required. The incremental update method the connector will use. The possible values are `"MIXED_TELEPORT_CSA"` for [CSA and Teleport](https://fivetran.com/docs/connectors/databases/epic_clarity#csaandteleport) and `"EPIC_COGITO"` for [Epic Cogito](https://fivetran.com/docs/connectors/databases/epic_clarity#epiccogito). There is no default; setup fails if the value is omitted or set to `null`.
 	- Service `google_cloud_mysql`: The method to detect new or changed rows. Supported values:`BINLOG` - Fivetran uses your binary logs (also called binlogs) to request only the data that has changed since our last sync. This is the default value if no value is specified. `TELEPORT` - Fivetran's proprietary replication method that uses compressed snapshots to detect and apply changes.
 	- Service `google_cloud_postgresql`: The method to detect new or changed rows. Specify only for `"service": "postgres"` or `"service": "postgres_rds"`. Supported values:`WAL_PGOUTPUT` -  logical replication of the WAL using the pgoutput plugin. This method replicates new, changed, and deleted rows by tailing the write-ahead log (WAL) using a logical slot. This is more efficient than the query-based method, but requires more setup and monitoring.`QUERY_BASED` - this method replicates new, changed and deleted rows via the `xmin` and `ctid` system columns
 	- Service `google_cloud_sqlserver`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
@@ -4240,11 +4635,13 @@ Read-Only:
 	- Service `redshift_db`: Default value: `Teleport`
 	- Service `snowflake_db`: Default value: `Teleport`
 	- Service `sql_server`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
-	- Service `sql_server_hva`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
+	- Service `sql_server_hva`: (Optional) The incremental update method the connector will use. The only possible value is `"DIRECT"`. The type defaults to `"DIRECT"` if the value is set to `null` or not specified.
 	- Service `sql_server_rds`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
-	- Service `sql_server_sap_ecc_hva`: (Optional) The incremental update method the connector will use. The possible values are `"TELEPORT"` or `"NATIVE_UPDATE"`. The type defaults to `"NATIVE_UPDATE"` if the value is set to `null` or not specified.
+	- Service `sql_server_sap_ecc_hva`: (Optional) The incremental update method the connector will use. The only possible value is `"DIRECT"`. The type defaults to `"DIRECT"` if the value is set to `null` or not specified.
 - `uri` (String) Field usage depends on `service` value: 
 	- Service `cosmos`: Cosmos resource instance address.
+- `url` (String) Field usage depends on `service` value: 
+	- Service `navan`: Your Navan url.
 - `url_format` (String) Field usage depends on `service` value: 
 	- Service `fountain`: Your Fountain URL format.
 - `use_api_keys` (Boolean) Field usage depends on `service` value: 
@@ -4273,6 +4670,7 @@ Read-Only:
 	- Service `azure_blob_storage`: Set to `true` if files present in the Azure Blob Storage container are encrypted using PGP. Default value: `false`.
 	- Service `ftp`: Set to `true` if files are encrypted using PGP in the S3 bucket. Default value: `false`.
 	- Service `gcs`: Set to `true` if files are encrypted using PGP in the GCS bucket. Default value: `false`.
+	- Service `local_file_system`: Set to `true` if files are encrypted using PGP. Default value: `false`.
 	- Service `s3`: Set to `true` if files are encrypted using PGP in the S3 bucket. Default value: `false`.
 	- Service `s3_compatible_storage`: Set to `true` if files are encrypted using PGP in the S3-Compatible Storage bucket. Default value: `false`.
 	- Service `sftp`: Set to `true` if files present in SFTP server are encrypted using PGP. Default value: `false`.
@@ -4281,6 +4679,7 @@ Read-Only:
 	- Service `sap_hana_db`: Enable connection via SAP Router
 - `use_service_account` (Boolean) Field usage depends on `service` value: 
 	- Service `bigquery_db`: BigQuery use service account; default is false
+	- Service `google_cloud_billing`: Use your own service account; default is false
 - `use_template_labels` (Boolean) Field usage depends on `service` value: 
 	- Service `mandrill`: Use template labels to filter templates for sync
 - `use_webhooks` (Boolean) Field usage depends on `service` value: 
@@ -4307,6 +4706,7 @@ Read-Only:
 	- Service `dynamics_365_fo`: The user name. The format must be `user@domain`.
 	- Service `ehr`: The user name.  For Azure Databases, the format must be `user@domain`.
 	- Service `elastic_cloud`: The user name.
+	- Service `elastic_cloud_serverless`: The user name.
 	- Service `epic_clarity`: The user name.  For Azure Databases, the format must be `user@domain`.
 	- Service `es_self_hosted`: The user name.
 	- Service `ftp`: FTP user.
@@ -4341,10 +4741,12 @@ Read-Only:
 	- Service `oracle_sap_hva`: The username.
 	- Service `oracle_sap_hva_netweaver`: The username.
 	- Service `outbrain`: The username or email of the Outbrain user.
-	- Service `postgres`: For password authentication, enter the user name.For Entra ID authentication, enter the registered app display name.
+	- Service `postgres`: For password or client certificate authentication, enter the database username.For Entra ID authentication, enter the registered app display name.For IAM authentication, enter the database username from your IAM policy.
 	- Service `postgres_rds`: The user name.
 	- Service `redshift_db`: The Redshift username.
 	- Service `sap_hana`: Your SAP HANA user name.
+	- Service `sap_odata`: The username for your SAP system.
+	- Service `sap_oracle`: The user name.
 	- Service `sap_s4hana`: Your SAP S/4 user name.
 	- Service `sftp`: SFTP user.
 	- Service `snowflake_db`: The Snowflake username.
@@ -4390,6 +4792,7 @@ Read-Only:
 	- Service `contrast_security`: Your Contrast Security API Username.
 	- Service `dcl_logistics`: Your DCL Logistics username.
 	- Service `deposco`: Your Deposco username.
+	- Service `five9`: Your Five9 username.
 	- Service `github`: `Login` of your GitHub profile.
 	- Service `gladly`: Your Gladly Username.
 	- Service `globalmeet`: Your GlobalMeet Username.
@@ -4496,7 +4899,7 @@ Read-Only:
 	- Service `mode`: Your Mode Workspace.
 - `workspace_id` (String) Field usage depends on `service` value: 
 	- Service `fulfil`: Your Fulfil workspace ID.
-	- Service `openai`: Your ChatGPT Enterprise Workspace ID.
+	- Service `openai`: The ID of the ChatGPT Enterprise or Edu workspace whose data you want to sync.
 	- Service `openai_compliance_platform`: Your OpenAI Compliance Platform workspace ID.
 - `workspace_name` (String) Field usage depends on `service` value: 
 	- Service `bigquery_db`: Workspace Dataset Name
@@ -4559,6 +4962,45 @@ Read-Only:
 	- Service `appsflyer`: Your App ID
 
 
+<a id="nestedatt--config--archive_azure_credential"></a>
+### Nested Schema for `config.archive_azure_credential`
+
+Read-Only:
+
+- `container_name` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Azure Blob container name.
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Optional path prefix within the container. Defaults to the root if not set.
+- `storage_account` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Azure storage account name.
+
+
+<a id="nestedatt--config--archive_gcs_credential"></a>
+### Nested Schema for `config.archive_gcs_credential`
+
+Read-Only:
+
+- `gcs_bucket` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Google Cloud Storage bucket name.
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Optional path prefix within the bucket. Defaults to the root if not set.
+
+
+<a id="nestedatt--config--archive_s3_credential"></a>
+### Nested Schema for `config.archive_s3_credential`
+
+Read-Only:
+
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Optional path prefix within the bucket. Defaults to the root if not set.
+- `s3_bucket` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Amazon S3 bucket name.
+- `s3_external_id` (String) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Fivetran-generated external ID.
+- `s3_role_arn` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `guidewire_cloud_data_access`: Amazon S3 Role ARN required for authentication.
+
+
 <a id="nestedatt--config--aws_credentials"></a>
 ### Nested Schema for `config.aws_credentials`
 
@@ -4573,6 +5015,19 @@ Read-Only:
 - `s3_role_arn` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `amplitude`: Role ARN required for authentication
 	- Service `pendo`: AWS s3 Role Arn
+
+
+<a id="nestedatt--config--azure_credential"></a>
+### Nested Schema for `config.azure_credential`
+
+Read-Only:
+
+- `container_name` (String) Field usage depends on `service` value: 
+	- Service `email`: Azure Blob container name.
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `email`: Optional path prefix within the container. Defaults to the root if not set.
+- `storage_account` (String) Field usage depends on `service` value: 
+	- Service `email`: Azure storage account name.
 
 
 <a id="nestedatt--config--azure_credentials"></a>
@@ -4609,11 +5064,11 @@ Read-Only:
 Read-Only:
 
 - `action_report_time` (String) Field usage depends on `service` value: 
-	- Service `snapchat_ads`: [Determines if reports will be based on imression on coversion time](https://fivetran.com/docs/connectors/applications/snapchat-ads/custom-reports)
+	- Service `snapchat_ads`: [Determines if reports will be based on impression or conversion time](https://fivetran.com/docs/connectors/applications/snapchat-ads/custom-reports)
 - `add_metric_variants` (Boolean) Field usage depends on `service` value: 
 	- Service `snapchat_ads`: Add fields for separate \"swipe-up\" and \"view\" variants of selected metrics
 - `aggregate` (String) Field usage depends on `service` value: 
-	- Service `tiktok_ads`: Time aggregation of report
+	- Service `tiktok_ads`: Time aggregation of report. Possible values: `hourly`, `daily`, `rolling7d`, `rolling30d`, `lifetime`, `none`
 - `base_metrics_fields` (Set of String) Field usage depends on `service` value: 
 	- Service `snapchat_ads`: [List of Core, Additional and Conversion Metrics Stats Fields](https://fivetran.com/docs/connectors/applications/snapchat-ads/custom-reports#basemetricsfields).
 - `base_report_type` (String) Field usage depends on `service` value: 
@@ -4657,8 +5112,12 @@ Read-Only:
 	- Service `snapchat_ads`: Custom report name (must be unique)
 - `report_type` (String) Field usage depends on `service` value: 
 	- Service `criteo`: Type of report to be generated
-	- Service `pinterest_ads`: The breakdown level for the report (e.g. ADVERTISER, CAMPAIGN, AD_GROUP, PIN_PROMOTION, KEYWORD, PRODUCT_GROUP, PRODUCT_ITEM).
+	- Service `pinterest_ads`: The breakdown level for the report (e.g. ADVERTISER, CAMPAIGN, AD_GROUP, PIN_PROMOTION, KEYWORD, PRODUCT_GROUP, ADVERTISER_TARGETING, CAMPAIGN_TARGETING, AD_GROUP_TARGETING, PIN_PROMOTION_TARGETING, PRODUCT_GROUP_TARGETING, PRODUCT_ITEM_TARGETING).
 	- Service `tiktok_ads`: Type of report to be generated
+- `reporting_timezone` (String) Field usage depends on `service` value: 
+	- Service `pinterest_ads`: The time zone Pinterest uses for this report: PINTEREST_TIME_ZONE (UTC, default) or AD_ACCOUNT_TIME_ZONE (the time zone set on the Pinterest ad account). It cannot be changed after the report is added.
+- `rolling_window` (String) Field usage depends on `service` value: 
+	- Service `snapchat_ads`: [Sets the rolling window of 7 or 30 days on custom report. Requires the DAY granularity. You can't change it after you create the report](https://fivetran.com/docs/connectors/applications/snapchat-ads/custom-reports#rollingwindow).
 - `segmentation` (String) Field usage depends on `service` value: 
 	- Service `reddit_ads`: Level of custom report.
 - `sk_ad_metrics_fields` (Set of String) Field usage depends on `service` value: 
@@ -4669,6 +5128,8 @@ Read-Only:
 	- Service `criteo`: Destination Table name of report
 	- Service `pinterest_ads`: Destination table name for this custom report.
 	- Service `tiktok_ads`: Destination Table name of report
+- `targeting_type` (String) Field usage depends on `service` value: 
+	- Service `pinterest_ads`: The single targeting type to report on. Required for HOUR granularity on targeting breakdown levels and for the PRODUCT_ITEM_TARGETING level at any granularity; ignored otherwise. PRODUCT_ITEM_TARGETING supports only MEDIA_TYPE, APPTYPE, PLACEMENT, AGE_BUCKET, and GENDER.
 - `time_dimensions` (Set of String) Field usage depends on `service` value: 
 	- Service `criteo`: Time dimensions to be synced
 - `time_zone` (String) Field usage depends on `service` value: 
@@ -4736,6 +5197,7 @@ Read-Only:
 	- Service `ftp`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
 	- Service `gcs`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
 	- Service `google_drive`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
+	- Service `local_file_system`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
 	- Service `s3`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
 	- Service `s3_compatible_storage`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
 	- Service `sftp`: All Files inside of compressed archives with filenames matching this regular expression will be synced.
@@ -4750,10 +5212,15 @@ Read-Only:
 	- Service `ftp`: All files in your search path matching this regular expression will be synced per table.
 	- Service `gcs`: All files in your search path matching this regular expression will be synced per table.
 	- Service `google_drive`: All files in your search path matching this regular expression will be synced per table.
+	- Service `local_file_system`: All files in your search path matching this regular expression will be synced per table.
 	- Service `s3`: All files in your search path matching this regular expression will be synced per table.
 	- Service `s3_compatible_storage`: All files in your search path matching this regular expression will be synced per table.
 	- Service `sftp`: All files in your search path matching this regular expression will be synced per table.
 	- Service `share_point`: All files in your search path matching this regular expression will be synced per table.
+- `file_source` (String) Field usage depends on `service` value: 
+	- Service `email`: The source of files to sync. `ATTACHMENT` (default) syncs email attachments; `LINKED_URL_ATTACHMENT` fetches files from URLs in the email body.
+- `link_pattern` (String) Field usage depends on `service` value: 
+	- Service `email`: URLs in email bodies that match this pattern are fetched and synced as files to this table.
 - `selected_range` (String) Field usage depends on `service` value: 
 	- Service `azure_blob_storage`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `box`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
@@ -4762,6 +5229,7 @@ Read-Only:
 	- Service `ftp`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `gcs`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `google_drive`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
+	- Service `local_file_system`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `s3`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `s3_compatible_storage`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
 	- Service `sftp`: Cell reference that will be used to sync all contiguous data starting from the top-left cell in all the spreadsheets matching the name. Cell reference is in the `'sheetName'!startColumnNamestartRowNumber` format.
@@ -4774,10 +5242,22 @@ Read-Only:
 	- Service `ftp`: All files matching the above pattern will be synced to this table.
 	- Service `gcs`: All files matching the above pattern will be synced to this table.
 	- Service `google_drive`: All files matching the above pattern will be synced to this table.
+	- Service `local_file_system`: All files matching the above pattern will be synced to this table.
 	- Service `s3`: All files matching the above pattern will be synced to this table.
 	- Service `s3_compatible_storage`: All files matching the above pattern will be synced to this table.
 	- Service `sftp`: All files matching the above pattern will be synced to this table.
 	- Service `share_point`: All files matching the above pattern will be synced to this table.
+
+
+<a id="nestedatt--config--gcs_credential"></a>
+### Nested Schema for `config.gcs_credential`
+
+Read-Only:
+
+- `gcs_bucket` (String) Field usage depends on `service` value: 
+	- Service `email`: Google Cloud Storage bucket name.
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `email`: Optional path prefix within the bucket. Defaults to the root if not set.
 
 
 <a id="nestedatt--config--gcs_credentials"></a>
@@ -4863,6 +5343,8 @@ Read-Only:
 	- Service `google_display_and_video_360`: The list of advertisers to include into a sync. This parameter only takes effect when `config_method` is set to `CREATE_NEW`.
 - `aggregation` (String) Field usage depends on `service` value: 
 	- Service `google_search_console`: (Optional) Aggregation type. Supported only for the `SEARCH_RESULTS` report type
+- `aggregation_level` (String) Field usage depends on `service` value: 
+	- Service `openai_ads_reports`: The entity level the report's rows are aggregated at: AD_ACCOUNT, CAMPAIGN, AD_GROUP, or AD.
 - `attributes` (Set of String) Field usage depends on `service` value: 
 	- Service `google_search_ads_360`: The report attributes included to sync. Labeled `Fields` in the Fivetran dashboard.
 - `breakdown` (String) Field usage depends on `service` value: 
@@ -4906,6 +5388,7 @@ Read-Only:
 	- Service `workday`: Select this option to enable dynamic report parameters.
 - `fields` (Set of String) Field usage depends on `service` value: 
 	- Service `google_ads`: A list of the fields to sync. Must be populated if `config_type` is set to `Custom`.
+	- Service `openai_ads_reports`: Report fields and metrics to sync. Available fields depend on the selected aggregation level and segment.
 - `filter` (String) Field usage depends on `service` value: 
 	- Service `google_analytics`: String parameter restricts the data returned for your report. To use the filter parameter, specify a dimension or metric on which to filter, followed by the filter expression
 - `filter_field_name` (String) Field usage depends on `service` value: 
@@ -4951,6 +5434,7 @@ Read-Only:
 	- Service `workday`: This is to select report format from JSON and CSV. By default, report format is JSON.
 - `report_type` (String) Field usage depends on `service` value: 
 	- Service `double_click_campaign_manager`: Type of reporting data to sync. Default value: `STANDARD`.
+	- Service `double_click_publishers`: Report type. It defines the primary dataset and structure of the report, determining which metrics and dimensions are available for analysis. Possible values: `HISTORICAL` , `FUTURE_SELL_THROUGH`
 	- Service `google_ads`: The name of the Google Ads report from which the connector will sync the data. [Possible report_type values](https://developers.google.com/adwords/api/docs/appendix/reports#report-types).
 	- Service `google_display_and_video_360`: The type of the report to create. This is a required parameter when `config_method` is set to `CREATE_NEW`.
 	- Service `google_search_ads_360`: The type of report. Labeled `Resource type` in the Fivetran dashboard.
@@ -4969,6 +5453,7 @@ Read-Only:
 - `segments` (Set of String) Field usage depends on `service` value: 
 	- Service `google_analytics`: A segment is a subset of your Analytics data that is made up of one or more non-destructive filters (filters that do not alter the underlying data). Those filters isolate subsets of users, sessions, and hits.
 	- Service `google_search_ads_360`: The report segments included to sync.
+	- Service `openai_ads_reports`: Use one segment at most to break the report out by: PRODUCT, COUNTRY, or DEVICE. Not allowed in combination with the hourly time granularity.
 - `selected_accounts` (Set of String) Field usage depends on `service` value: 
 	- Service `workday_adaptive`: List of account IDs to sync when `accountSyncMode` is `SELECT_SPECIFIC_ACCOUNTS`. Each ID should be in the format: `accountId,isAssumption` (e.g., `1,false`).
 - `selected_levels` (Set of String) Field usage depends on `service` value: 
@@ -5001,12 +5486,15 @@ Read-Only:
 	- Service `google_analytics_4`: The table name within the schema to which connector will sync the data of the specific report.
 	- Service `google_search_ads_360`: The name of a table within the schema to which connector syncs the data of a given report.
 	- Service `google_search_console`: The name of a table within the schema to which connector syncs the data of a given report.
+	- Service `openai_ads_reports`: Destination table name for the report. Must be unique and can't be changed once the report is added.
 	- Service `workday`: The table name within the schema to which connector will sync the data of the specific report.
 	- Service `workday_adaptive`: Table name to be synced.
 - `table_name` (String) Field usage depends on `service` value: 
 	- Service `google_display_and_video_360`: The table name within the schema to which connector will sync the data of the specific report.
 - `time_aggregation_granularity` (String) Field usage depends on `service` value: 
 	- Service `google_analytics_4`: The report data aggregation time granularity.
+- `time_granularity` (String) Field usage depends on `service` value: 
+	- Service `openai_ads_reports`: The time granularity for the report's rows: NONE, HOURLY, DAILY, or MONTHLY.
 - `type` (String) Field usage depends on `service` value: 
 	- Service `klaviyo`: The type of the custom report.
 - `update_config_on_each_sync` (Boolean) Field usage depends on `service` value: 
@@ -5060,6 +5548,21 @@ Read-Only:
 
 
 
+<a id="nestedatt--config--s3_credential"></a>
+### Nested Schema for `config.s3_credential`
+
+Read-Only:
+
+- `prefix` (String) Field usage depends on `service` value: 
+	- Service `email`: Optional path prefix within the bucket. Defaults to the root if not set.
+- `s3_bucket` (String) Field usage depends on `service` value: 
+	- Service `email`: Amazon S3 bucket name.
+- `s3_external_id` (String) Field usage depends on `service` value: 
+	- Service `email`: Fivetran-generated external ID.
+- `s3_role_arn` (String, Sensitive) Field usage depends on `service` value: 
+	- Service `email`: Amazon S3 Role ARN required for authentication.
+
+
 <a id="nestedatt--config--secrets_list"></a>
 ### Nested Schema for `config.secrets_list`
 
@@ -5075,6 +5578,17 @@ Read-Only:
 	- Service `azure_function`: Value
 	- Service `connector_sdk`: Value
 	- Service `google_cloud_function`: Value
+
+
+<a id="nestedatt--config--secrets_list_connector_sdk"></a>
+### Nested Schema for `config.secrets_list_connector_sdk`
+
+Read-Only:
+
+- `key` (String) Field usage depends on `service` value: 
+	- Service `connector_sdk`: Key
+- `value` (Set of String) Field usage depends on `service` value: 
+	- Service `connector_sdk`: Value. On update, set to null to delete this key.
 
 
 <a id="nestedatt--config--tenant_configs"></a>
@@ -5095,13 +5609,13 @@ Read-Only:
 Read-Only:
 
 - `name` (String) The connector schema name in destination. Has to be unique within the group (destination). Required for connector creation of services:<br>
-`15five`, `360learning`, `6sense`, `7shifts`, `absorb_lms`, `acculynx`, `activecampaign`, `acumatica`, `ada`, `adform`, `adjust`, `adobe_analytics_data_feed`, `adobe_analytics`, `adobe_commerce`, `adobe_experience_platform`, `adobe_workfront`, `adp_workforce_now`, `adroll`, `adyen`, `affinity`, `afterpay`, `aha`, `aircall`, `akamai`, `akeneo`, `alation`, `alchemer`, `algolia`, `alida`, `amazon_ads`, `amazon_attribution`, `amazon_dsp`, `amazon_selling_partner`, `amplitude`, `amqp`, `anaplan`, `anthropic_claude`, `anvyl`, `apache_kafka`, `apollo`, `appcues`, `appfigures`, `apple_search_ads`, `applovin`, `appsflyer`, `asana`, `ascend_by_partnerize`, `ashby`, `assembled`, `asset_panda`, `atlassian_compass`, `atlassian_jira_align`, `atlassian_ops_genie`, `attentive`, `attio`, `aumni`, `aura_from_unity`, `auth0`, `autodesk_bim_360`, `avantlink`, `aveva_pi`, `awin`, `aws_cloudtrail`, `aws_cost_report`, `aws_cost`, `aws_inventory`, `aws_lambda`, `aws_msk`, `azure_blob_storage`, `azure_boards`, `azure_devops`, `azure_event_hub`, `azure_function`, `azure_service_bus`, `backbone_plm`, `ballotready`, `bamboohr`, `bazaarvoice`, `betterworks`, `big_commerce`, `bigin_by_zoho_crm`, `bigmarker`, `billing_platform`, `bing_webmaster_tools`, `bingads`, `birdeye`, `bitly`, `bizzabo_app`, `bizzabo_v2`, `bizzabo`, `boostr`, `box`, `braintree_sandbox`, `braintree`, `branch`, `brave_ads`, `braze`, `breathe_hr`, `brevo`, `brex`, `brightcove`, `brightflag`, `brightpearl`, `brivo`, `bubble`, `buildium`, `buildkite`, `business_central`, `buzzsprout`, `bynder`, `cabcharge`, `calabrio`, `calcom`, `calendly`, `callrail`, `campaignmonitor`, `campfire`, `canny`, `canvas_by_instructure`, `canvas_data_2_by_instructure`, `captivateiq`, `care_quality_commission`, `castor_edc`, `centra`, `ceridian_dayforce`, `chameleon`, `channel_advisor`, `chargebee_product_catalog_1`, `chargebee_product_catalog_2`, `chargedesk`, `charthop`, `chartmogul`, `checkout`, `checkr`, `chorusai`, `churnkey`, `churnzero`, `cimis`, `cin7`, `cin7core`, `circle_community_platform`, `circleci`, `cj_commission_detail`, `clari`, `classy`, `claude_compliance`, `clazar`, `clickup`, `clockify`, `clockodo`, `close`, `cloudbeds`, `cloudflare_analytics`, `cloudfront`, `cloudtalk`, `clubspeed`, `coalesce`, `coassemble`, `coda`, `codefresh`, `coheris`, `collibra`, `column`, `commercetools`, `compliance_checkpoint`, `concord`, `concur`, `confluence`, `confluent_cloud`, `connector_sdk`, `consensus_demo_automation_platform`, `constant_contact`, `contrast_security`, `convex`, `copper`, `cornerstone`, `coupa`, `credly`, `criteo_retail_media`, `criteo`, `crossbeam`, `crowddev`, `crunchbase`, `cube_software`, `cube`, `culture_amp`, `customerio`, `cvent`, `d2l_brightspace`, `datadog`, `datastreamer_source`, `db2luw`, `dbt_cloud`, `dcl_logistics`, `dear`, `deel`, `delighted`, `deposco`, `deputy`, `destini`, `device_magic`, `dialpad`, `discourse`, `dixa`, `docebo`, `donus`, `doorloop`, `double_click_campaign_manager`, `double_click_publishers`, `drata`, `drift`, `drip`, `dropbox_sign`, `dropbox`, `dsv`, `duoplane`, `dutchie`, `dynamics_365`, `dynamodb`, `easypost`, `ebay`, `economic`, `elastic_cloud`, `electronic_tenant_solutions`, `eloqua`, `email`, `employment_hero`, `es_self_hosted`, `eventbrite`, `eventsforce`, `everflow`, `everhour`, `exact_online`, `expensein`, `expensify`, `ezofficeinventory`, `facebook_ad_account`, `facebook_ads`, `facebook_pages`, `facebook`, `factbird`, `factorial`, `fathom`, `fillout`, `financial_force`, `firebase`, `fireflies`, `firehydrant`, `fivetran_log`, `flexport`, `float`, `flywheel_digital`, `fone_dynamics`, `forethought`, `forj_community`, `formstack`, `fortnox`, `fountain`, `fourkites`, `freightview`, `freshbooks`, `freshchat`, `freshdesk_contact_center`, `freshdesk`, `freshsales`, `freshservice`, `freshsuccess`, `freshteam`, `friendbuy`, `front`, `ftp`, `fulfil`, `fullstory`, `g2`, `gainsight_customer_success`, `gainsight_product_experience`, `gcs`, `gem`, `genesys`, `getfeedback`, `github`, `gitlab`, `gladly`, `globalmeet`, `gmail`, `gocardless`, `gofundme_pro`, `goldcast`, `gongio`, `google_ads`, `google_analytics_360`, `google_analytics_4_export`, `google_analytics_4`, `google_analytics_mcf`, `google_analytics`, `google_business_profile`, `google_calendar`, `google_classroom`, `google_cloud_function`, `google_display_and_video_360`, `google_drive`, `google_play`, `google_search_ads_360`, `google_search_console`, `google_sheets`, `google_tag_manager`, `google_tasks`, `gorgias`, `green_power_monitor`, `greenhouse`, `grepsr`, `grin`, `guidewire_cloud_data_access`, `guru`, `h_level`, `hana_sap_hva_ecc_netweaver`, `hana_sap_hva_s4_netweaver`, `happyfox`, `harvest`, `healthie`, `heap`, `heartland_retail_pos`, `height`, `helpdesk`, `helpjuice`, `helpscout`, `helpshift`, `heroku_kafka`, `hex`, `hibob`, `higher_logic_vanilla`, `hilti_ontrack`, `hopin`, `hubspot`, `ibacos`, `ilevel`, `impact_partner`, `impact`, `incidentio`, `infobip`, `insightly`, `instagram_business`, `instructure`, `integral_ad_science`, `integrate`, `intercom`, `invoiced`, `ironclad_clickwrap`, `ironclad`, `ironsource`, `iterable`, `itunes_connect`, `ivanti`, `jama_software`, `jamf`, `jibble`, `jira`, `jobnimbus`, `jotform`, `justcall`, `kandji`, `katana`, `kevel`, `keypay`, `khoros_care`, `khoros_communities`, `khoros_marketing`, `kinesis`, `kisi`, `kissmetrics`, `klarna`, `klaviyo`, `konnect_insights`, `kustomer`, `lattice`, `launchdarkly`, `leap_crm`, `leapsome`, `learn_amp`, `learnupon`, `leave_dates`, `lemlist`, `lessonly`, `lever`, `liftoff`, `light_speed_retail`, `lightspeed_retail_xseries`, `line_ads`, `linear`, `linkedin_ads`, `linkedin_company_pages`, `linksquares`, `listen360`, `livechat_partner`, `livechat`, `livestorm`, `lob`, `looker_source`, `loop`, `loopio`, `lucca`, `luma`, `mailchimp`, `maileon`, `mailgun`, `mailjet`, `maintainx`, `malomo`, `mambu`, `mandrill`, `marin`, `marketo`, `matomo`, `mavenlink`, `maxio_chargify`, `maxio_saasoptics`, `medallia_agile_research`, `medallia`, `megaphone`, `meltwater`, `mention`, `messagebird`, `microsoft_dynamics_365_fno`, `microsoft_dynamics_365_fo`, `microsoft_entra_id`, `microsoft_lists`, `microsoft_power_bi`, `microsoft_teams`, `missive`, `mixmax`, `mixpanel`, `mode`, `mollie`, `moloco`, `monday`, `mountain`, `mux`, `myosh`, `namely`, `national_heavy_vehicle_regulator`, `navan`, `netsuite_suiteanalytics`, `nice`, `notion`, `nylas`, `odoo`, `okendo`, `okta`, `ometria`, `on24`, `oncehub`, `one_drive`, `onetrust`, `open_data_dc`, `open_exchange_rates`, `openai_compliance_platform`, `openai`, `opendistro`, `opensearch`, `optimizely`, `oracle_fusion_field_service`, `oracle_moat_analytics`, `oracle_netsuite_openair`, `oracle_sap_hva_netweaver`, `orbit`, `ordergroove`, `ordway`, `ortto`, `outbrain`, `outreach`, `packiyo`, `paddle`, `pagerduty`, `pandadoc`, `papershift`, `parcellab`, `pardot_sandbox`, `pardot`, `partnerize`, `partnerstack_vendor`, `paychex`, `paylocity`, `paypal_sandbox`, `paypal`, `pendo`, `peopleforce`, `persona`, `personio`, `phoenix_ads`, `picqer`, `pigment`, `pingdom`, `pinpoint`, `pinterest_ads`, `pinterest_organic`, `pipe17`, `pipedrive`, `pivotal_tracker`, `piwik_pro`, `placerai`, `planetscale`, `planful`, `planhat`, `playvox_workforce_management`, `playvox`, `podio`, `poplar`, `posthog`, `postmark`, `power_reviews_enterprise`, `prisma_cloud`, `prive`, `procore`, `productboard`, `productive`, `profound`, `proofpoint_security_awareness`, `prosperstack`, `purple_dot`, `pylon_support_platform`, `qmatic_data_connect`, `qualaroo`, `qualtrics`, `quickbooks`, `quora_ads`, `quorum`, `rakutenadvertising`, `ramp`, `rarible`, `rebound_returns`, `recharge`, `recurly`, `reddit_ads`, `referralhero`, `refiner`, `reltio`, `replyio`, `resource_management_by_smartsheet`, `retailnext`, `retently`, `revel`, `revenuecat`, `reviewsai`, `reviewsio`, `revops`, `revx`, `ricochet360`, `ringcentral`, `ringover`, `rippling`, `rithum`, `rivo`, `rocketlane`, `rokt`, `rollbar`, `rootly`, `rtb_house`, `ruddr`, `rundeck`, `s3_compatible_storage`, `s3`, `safebase`, `safetyculture`, `sage_hr`, `sage_intacct`, `sailthru`, `salesforce_commerce_cloud`, `salesforce_marketing_cloud`, `salesforce_sandbox`, `salesforce`, `salesloft`, `salsify`, `samsara`, `sana`, `sap_business_by_design`, `sap_hana`, `sap_s4hana`, `sap_success_factors`, `scorm`, `security_journey`, `segment`, `sendgrid`, `sendinblue`, `sensor_tower`, `sentry`, `servicenow`, `servicetitan`, `servicetrade`, `sevdesk`, `sftp`, `share_point`, `shareasale`, `sharetribe`, `shiphero`, `shipmonk`, `shipnetwork`, `shipstation`, `shopify`, `shopware`, `shortcut`, `shortio`, `showpad`, `siemens_building_x_openness`, `sigma_computing_source`, `simplecast`, `simplesat`, `singlestore_source`, `sistrix`, `skilljar`, `skillstx`, `skimlinks`, `skuvault`, `slab`, `slack_admin_data`, `slack_app`, `slack`, `smadex`, `smarthr`, `smartrecruiters`, `smartsheet`, `smartwaiver`, `snapchat_ads`, `snowplow`, `snyk`, `solarwinds_service_desk`, `sonarqube`, `sparkpost`, `splash`, `splitio`, `splunk`, `spotify_ads`, `sprout`, `square`, `squarespace`, `stackadapt_graphql`, `stackadapt`, `standard_metrics`, `starrez`, `statistics_netherlands_cbs`, `statsig`, `statuspage`, `stickyio`, `stripe_test`, `stripe`, `stylight`, `subscript`, `sugarcrm`, `survey_monkey`, `survicate`, `swoogo`, `tableau_source`, `taboola`, `talkdesk`, `talkwalker`, `teads`, `teamtailor`, `teamwork`, `tempo`, `testrail`, `textus`, `the_movie_database`, `the_trade_desk`, `thinkific`, `ticket_tailor`, `tiktok_ads`, `tiktok_organic_app`, `tiktok_organic`, `tive`, `toast`, `toggl_track`, `totango`, `tracksuit_source`, `transcend`, `trelica`, `trello`, `tremendous`, `triple_whale`, `trisolute`, `trustpilot`, `twilio`, `twitter_ads`, `twitter`, `tymeshift`, `typeform`, `udemy_business`, `ukg_pro_workforce_management`, `ukg_pro`, `unicommerce`, `upland`, `uppromote`, `uptempo`, `uservoice`, `validio`, `veeqo`, `veeva_vault`, `veevavault`, `venminder`, `vimeo`, `visit_by_ges`, `visma`, `vitally`, `vonage_contact_center`, `vonage`, `vts`, `vwo`, `walmart_dsp`, `walmart_marketplace`, `wasabi_cloud_storage`, `web_scraper`, `webconnex`, `webhooks`, `when_i_work`, `wherefour`, `wicked_reports`, `woocommerce`, `wordpress`, `workable`, `workday_adaptive`, `workday_financial_management`, `workday_hcm`, `workday_strategic_sourcing`, `workday`, `workflowmax`, `workleap_officevibe`, `workramp`, `wrike`, `writesonic`, `xactly`, `xandr`, `xero`, `xray`, `xsolla`, `yahoo_display_ads_on_yahoo_japan`, `yahoo_dsp`, `yahoo_gemini`, `yahoo_search_ads_yahoo_japan`, `yext`, `yotpo_app`, `yotpo`, `yougov_brandindex`, `yougov_sport`, `younium`, `youtube_analytics`, `zendesk_chat`, `zendesk_sell`, `zendesk_sunshine`, `zendesk_workforce_management`, `zendesk`, `zenefits`, `zingtree`, `zip`, `zoho_books`, `zoho_campaigns`, `zoho_crm`, `zoho_desk`, `zoho_inventory`, `zoho_people`, `zoho_recruit`, `zonka_feedback`, `zoom`, `zuora_sandbox`, `zuora`
+`15five`, `360learning`, `6sense`, `7shifts`, `absorb_lms`, `acculynx`, `activecampaign`, `acumatica`, `ada`, `adform`, `adjust`, `adobe_analytics_data_feed`, `adobe_analytics`, `adobe_commerce`, `adobe_experience_platform`, `adobe_workfront`, `adp_workforce_now`, `adroll`, `adyen`, `affinity`, `afterpay`, `aha`, `ai_generated`, `aircall`, `akamai`, `akeneo`, `alation`, `alchemer`, `algolia`, `alida`, `amazon_ads`, `amazon_appstore_reporting`, `amazon_attribution`, `amazon_dsp`, `amazon_selling_partner`, `amplitude`, `amqp`, `anaplan`, `anthropic_claude`, `anvyl`, `apache_kafka`, `apollo`, `appcues`, `appfigures`, `apple_search_ads`, `applovin`, `appsflyer`, `asana`, `ascend_by_partnerize`, `ashby`, `assembled`, `asset_panda`, `atlassian_compass`, `atlassian_jira_align`, `atlassian_ops_genie`, `attentive`, `attio`, `aumni`, `aura_from_unity`, `auth0`, `autodesk_bim_360`, `avantlink`, `aveva_pi`, `awin`, `aws_cloudtrail`, `aws_cost_report`, `aws_cost`, `aws_inventory`, `aws_lambda`, `aws_msk`, `azure_blob_storage`, `azure_boards`, `azure_devops`, `azure_event_hub`, `azure_function`, `azure_service_bus`, `backbone_plm`, `ballotready`, `bamboohr`, `bazaarvoice`, `betterworks`, `big_commerce`, `bigin_by_zoho_crm`, `bigmarker`, `billing_platform`, `bing_webmaster_tools`, `bingads`, `birdeye`, `bitly`, `bizzabo_app`, `bizzabo_v2`, `bizzabo`, `boostr`, `box`, `braintree_sandbox`, `braintree`, `branch`, `brave_ads`, `braze`, `breathe_hr`, `brevo`, `brex`, `brightcove`, `brightflag`, `brightpearl`, `brivo`, `bubble`, `buildium`, `buildkite`, `business_central`, `buzzsprout`, `bynder`, `cabcharge`, `calabrio`, `calcom`, `calendly`, `callrail`, `campaignmonitor`, `campfire`, `canny`, `canvas_by_instructure`, `canvas_data_2_by_instructure`, `captivateiq`, `care_quality_commission`, `castor_edc`, `centra`, `ceridian_dayforce`, `chameleon`, `channel_advisor`, `chargebee_product_catalog_1`, `chargebee_product_catalog_2`, `chargedesk`, `charthop`, `chartmogul`, `checkout`, `checkr`, `chorusai`, `churnkey`, `churnzero`, `cimis`, `cin7`, `cin7core`, `circle_community_platform`, `circleci`, `cj_commission_detail`, `clari`, `classy`, `claude_compliance`, `clazar`, `clickup`, `clockify`, `clockodo`, `close`, `cloudbeds`, `cloudflare_analytics`, `cloudfront`, `cloudtalk`, `clubspeed`, `coalesce`, `coassemble`, `coda`, `codefresh`, `coheris`, `collibra`, `column`, `commercetools`, `compliance_checkpoint`, `concord`, `concur`, `confluence`, `confluent_cloud`, `connector_sdk`, `consensus_demo_automation_platform`, `constant_contact`, `contrast_security`, `convex`, `copper`, `cornerstone`, `coupa`, `credly`, `criteo_retail_media`, `criteo`, `crossbeam`, `crowddev`, `crunchbase`, `cube_software`, `cube`, `culture_amp`, `cursor`, `customerio`, `cvent`, `d2l_brightspace`, `datadog`, `datastreamer_source`, `db2luw`, `dbt_cloud`, `dcl_logistics`, `dear`, `deel`, `delighted`, `deposco`, `deputy`, `destini`, `device_magic`, `dialpad`, `discourse`, `dixa`, `docebo`, `donus`, `doorloop`, `double_click_campaign_manager`, `double_click_publishers`, `drata`, `drift`, `drip`, `dropbox_sign`, `dropbox`, `dsv`, `duoplane`, `dutchie`, `dynamics_365`, `dynamodb`, `easypost`, `ebay`, `economic`, `elastic_cloud_serverless`, `elastic_cloud`, `electronic_tenant_solutions`, `eloqua`, `email`, `employment_hero`, `es_self_hosted`, `eventbrite`, `eventsforce`, `everflow`, `everhour`, `exact_online`, `expensein`, `expensify`, `ezofficeinventory`, `facebook_ad_account`, `facebook_ads`, `facebook_pages`, `facebook`, `factbird`, `factorial`, `fathom`, `fillout`, `financial_force`, `firebase`, `fireflies`, `firehydrant`, `fireworks_ai`, `five9`, `fivetran_log`, `flexport`, `float`, `flywheel_digital`, `fone_dynamics`, `forethought`, `forj_community`, `formstack`, `fortnox`, `fountain`, `fourkites`, `freightview`, `freshbooks`, `freshchat`, `freshdesk_contact_center`, `freshdesk`, `freshsales`, `freshservice`, `freshsuccess`, `freshteam`, `friendbuy`, `front`, `ftp`, `fulfil`, `fullstory`, `g2`, `gainsight_customer_success`, `gainsight_product_experience`, `gcs`, `gem`, `genesys`, `getfeedback`, `github`, `gitlab`, `gladly`, `globalmeet`, `gmail`, `gocardless`, `gofundme_pro`, `goldcast`, `gongio`, `google_ads`, `google_analytics_360`, `google_analytics_4_export`, `google_analytics_4`, `google_analytics_mcf`, `google_analytics`, `google_business_profile`, `google_calendar`, `google_classroom`, `google_cloud_billing`, `google_cloud_function`, `google_display_and_video_360`, `google_drive`, `google_play`, `google_search_ads_360`, `google_search_console`, `google_sheets`, `google_tag_manager`, `google_tasks`, `gorgias`, `green_power_monitor`, `greenhouse`, `grepsr`, `grin`, `guidewire_cloud_data_access`, `guru`, `h_level`, `hana_sap_hva_ecc_netweaver`, `hana_sap_hva_s4_netweaver`, `happyfox`, `harvest`, `healthie`, `heap`, `heartland_retail_pos`, `height`, `helpdesk`, `helpjuice`, `helpscout`, `helpshift`, `heroku_kafka`, `hex`, `hibob`, `higher_logic_vanilla`, `hilti_ontrack`, `hopin`, `hubspot`, `ibacos`, `ilevel`, `impact_partner`, `impact`, `incidentio`, `infobip`, `insightly`, `instagram_business`, `instructure`, `integral_ad_science`, `integrate`, `intercom`, `invoiced`, `ironclad_clickwrap`, `ironclad`, `ironsource`, `iterable`, `itunes_connect`, `ivanti`, `jama_software`, `jamf`, `jibble`, `jira`, `jobnimbus`, `jotform`, `justcall`, `kandji`, `katana`, `kevel`, `keypay`, `khoros_care`, `khoros_communities`, `khoros_marketing`, `kinesis`, `kisi`, `kissmetrics`, `klarna`, `klaviyo`, `konnect_insights`, `kustomer`, `kyriba`, `lattice`, `launchdarkly`, `leap_crm`, `leapsome`, `learn_amp`, `learnupon`, `leave_dates`, `lemlist`, `lessonly`, `lever`, `liftoff`, `light_speed_retail`, `lightspeed_retail_xseries`, `line_ads`, `linear`, `linkedin_ads`, `linkedin_company_pages`, `linksquares`, `listen360`, `livechat_partner`, `livechat`, `livestorm`, `lob`, `local_file_system`, `looker_source`, `loop`, `loopio`, `lucca`, `luma`, `mailchimp`, `maileon`, `mailgun`, `mailjet`, `maintainx`, `malomo`, `mambu`, `mandrill`, `marin`, `marketo`, `matomo`, `mavenlink`, `maxio_chargify`, `maxio_saasoptics`, `medallia_agile_research`, `medallia`, `megaphone`, `meltwater`, `mention`, `messagebird`, `microsoft_dynamics_365_fno`, `microsoft_dynamics_365_fo`, `microsoft_entra_id`, `microsoft_lists`, `microsoft_power_bi`, `microsoft_teams`, `missive`, `mixmax`, `mixpanel`, `mode`, `mollie`, `moloco`, `monday`, `mountain`, `mux`, `myosh`, `namely`, `national_heavy_vehicle_regulator`, `navan`, `netsuite_suiteanalytics`, `nice`, `notion`, `nylas`, `odoo_synconics`, `odoo`, `okendo`, `okta`, `ometria`, `on24`, `oncehub`, `one_drive`, `onetrust`, `open_data_dc`, `open_exchange_rates`, `openai_ads_reports`, `openai_compliance_platform`, `openai`, `opendistro`, `opensearch`, `optimizely`, `oracle_fusion_field_service`, `oracle_moat_analytics`, `oracle_netsuite_openair`, `oracle_sap_hva_netweaver`, `orbit`, `ordergroove`, `ordway`, `ortto`, `outbrain`, `outreach`, `packiyo`, `paddle`, `pagerduty`, `pandadoc`, `papershift`, `parcellab`, `pardot_sandbox`, `pardot`, `partnerize`, `partnerstack_vendor`, `paychex`, `paylocity`, `paypal_sandbox`, `paypal`, `pendo`, `pennylane`, `peopleforce`, `persona`, `personio`, `phoenix_ads`, `picqer`, `pigment`, `pingdom`, `pinpoint`, `pinterest_ads`, `pinterest_organic`, `pipe17`, `pipedrive`, `pivotal_tracker`, `piwik_pro`, `placerai`, `planetscale`, `planful`, `planhat`, `playvox_workforce_management`, `playvox`, `podio`, `poplar`, `posthog`, `postmark`, `power_reviews_enterprise`, `prisma_cloud`, `prive`, `procore`, `productboard`, `productive`, `profound`, `proofpoint_security_awareness`, `prosperstack`, `purple_dot`, `pylon_support_platform`, `qmatic_data_connect`, `qualaroo`, `qualtrics`, `quickbooks`, `quora_ads`, `quorum`, `rakutenadvertising`, `ramp`, `rarible`, `rebound_returns`, `recharge`, `recurly`, `reddit_ads`, `referralhero`, `refiner`, `reltio`, `replyio`, `resource_management_by_smartsheet`, `retailnext`, `retently`, `revel`, `revenuecat`, `reviewsai`, `reviewsio`, `revops`, `revx`, `ricochet360`, `ringcentral`, `ringover`, `rippling`, `rithum`, `rivo`, `rocketlane`, `rokt`, `rollbar`, `rootly`, `rtb_house`, `ruddr`, `rundeck`, `s3_compatible_storage`, `s3`, `safebase`, `safetyculture`, `sage_hr`, `sage_intacct`, `sailthru`, `salesforce_commerce_cloud`, `salesforce_marketing_cloud`, `salesforce_sandbox`, `salesforce`, `salesloft`, `salsify`, `samsara`, `sana`, `sap_business_by_design`, `sap_hana`, `sap_odata`, `sap_s4hana`, `sap_success_factors`, `scorm`, `security_journey`, `segment`, `sendgrid`, `sendinblue`, `sensor_tower`, `sentry`, `servicenow`, `servicetitan`, `servicetrade`, `sevdesk`, `sftp`, `share_point`, `shareasale`, `sharetribe`, `shiphero`, `shipmonk`, `shipnetwork`, `shipstation`, `shopify`, `shopware`, `shortcut`, `shortio`, `showpad`, `siemens_building_x_openness`, `sierra`, `sigma_computing_source`, `simplecast`, `simplesat`, `singlestore_source`, `sistrix`, `skilljar`, `skillstx`, `skimlinks`, `skuvault`, `slab`, `slack_admin_data`, `slack_app`, `slack`, `smadex`, `smarthr`, `smartrecruiters`, `smartsheet`, `smartwaiver`, `snapchat_ads`, `snowplow`, `snyk`, `solarwinds_service_desk`, `sonarqube`, `sparkpost`, `splash`, `splitio`, `splunk`, `spotify_ads`, `sprout`, `square`, `squarespace`, `stackadapt_graphql`, `stackadapt`, `standard_metrics`, `starrez`, `statistics_netherlands_cbs`, `statsig`, `statuspage`, `stickyio`, `stripe_test`, `stripe`, `stylight`, `subscript`, `sugarcrm`, `survey_monkey`, `survicate`, `swoogo`, `tableau_source`, `taboola`, `talkdesk`, `talkwalker`, `teads`, `teamtailor`, `teamwork`, `tempo`, `testrail`, `textus`, `the_movie_database`, `the_trade_desk`, `thinkific`, `threads`, `ticket_tailor`, `tiktok_ads`, `tiktok_organic_app`, `tiktok_organic`, `tiktok_shop_partner_center`, `tive`, `toast`, `toggl_track`, `totango`, `tracksuit_source`, `transcend`, `trelica`, `trello`, `tremendous`, `triple_whale`, `trisolute`, `trustpilot`, `twilio`, `twitter_ads`, `twitter`, `tymeshift`, `typeform`, `udemy_business`, `ukg_pro_workforce_management`, `ukg_pro`, `unicommerce`, `upland`, `uppromote`, `uptempo`, `uservoice`, `validio`, `veeqo`, `veeva_vault`, `veevavault`, `venminder`, `vimeo`, `visit_by_ges`, `visma`, `vitally`, `vonage_contact_center`, `vonage`, `vts`, `vwo`, `walmart_dsp`, `walmart_marketplace`, `wasabi_cloud_storage`, `web_scraper`, `webconnex`, `webhooks`, `when_i_work`, `wherefour`, `wicked_reports`, `woocommerce`, `wordpress`, `workable`, `workday_adaptive`, `workday_financial_management`, `workday_hcm`, `workday_strategic_sourcing`, `workday`, `workflowmax`, `workleap_officevibe`, `workramp`, `wrike`, `writesonic`, `xactly`, `xandr`, `xero`, `xray`, `xsolla`, `yahoo_display_ads_on_yahoo_japan`, `yahoo_dsp`, `yahoo_gemini`, `yahoo_search_ads_yahoo_japan`, `yext`, `yotpo_app`, `yotpo`, `yougov_brandindex`, `yougov_sport`, `younium`, `youtube_analytics`, `zendesk_chat`, `zendesk_sell`, `zendesk_sunshine`, `zendesk_workforce_management`, `zendesk`, `zenefits`, `zingtree`, `zip`, `zoho_books`, `zoho_campaigns`, `zoho_crm`, `zoho_desk`, `zoho_inventory`, `zoho_people`, `zoho_recruit`, `zonka_feedback`, `zoom`, `zuora_sandbox`, `zuora`
 - `prefix` (String) The connector schema prefix has to be unique within the group (destination). Each replicated schema is prefixed with the provided value. Required for connector creation of services:<br>
-`airtable`, `aurora_postgres`, `aurora`, `azure_cosmos_for_mongo`, `azure_postgres`, `azure_sql_db`, `azure_sql_managed_db`, `bigquery_db`, `clarity`, `cockroachdb`, `cosmos`, `databricks_db`, `db2`, `db2i_hva`, `db2i_sap_hva`, `db2luw`, `db2z`, `documentdb`, `dynamics_365_fo`, `ehr`, `epic_clarity`, `google_cloud_mysql`, `google_cloud_postgresql`, `google_cloud_sqlserver`, `hana_sap_hva_b1`, `hana_sap_hva_ecc`, `hana_sap_hva_s4`, `heroku_postgres`, `magento_mysql_rds`, `magento_mysql`, `maria_azure`, `maria_rds`, `maria`, `mongo_sharded`, `mongo`, `mysql_azure`, `mysql_rds`, `mysql`, `oracle_business_intelligence_publisher`, `oracle_ebs`, `oracle_fusion_cloud_apps_crm`, `oracle_fusion_cloud_apps_fscm`, `oracle_fusion_cloud_apps_hcm`, `oracle_hva`, `oracle_rac`, `oracle_rds`, `oracle_sap_hva`, `oracle`, `postgres_rds`, `postgres`, `redshift_db`, `sap_hana_db`, `snowflake_db`, `sql_server_hva`, `sql_server_rds`, `sql_server_sap_ecc_hva`, `sql_server`
+`airtable`, `aurora_postgres`, `aurora`, `azure_cosmos_for_mongo`, `azure_postgres`, `azure_sql_db`, `azure_sql_managed_db`, `bigquery_db`, `clarity`, `cockroachdb`, `cosmos`, `databricks_db`, `db2`, `db2i_hva`, `db2i_sap_hva`, `db2luw`, `db2z`, `documentdb`, `dynamics_365_fo`, `ehr`, `epic_clarity`, `google_cloud_mysql`, `google_cloud_postgresql`, `google_cloud_sqlserver`, `hana_sap_hva_b1`, `hana_sap_hva_ecc`, `hana_sap_hva_s4`, `heroku_postgres`, `magento_mysql_rds`, `magento_mysql`, `maria_azure`, `maria_rds`, `maria`, `mongo_sharded`, `mongo`, `mysql_azure`, `mysql_rds`, `mysql`, `oracle_business_intelligence_publisher`, `oracle_ebs`, `oracle_fusion_cloud_apps_crm`, `oracle_fusion_cloud_apps_fscm`, `oracle_fusion_cloud_apps_hcm`, `oracle_hva`, `oracle_rac`, `oracle_rds`, `oracle_sap_hva`, `oracle`, `postgres_rds`, `postgres`, `redshift_db`, `sap_hana_db`, `sap_oracle`, `snowflake_db`, `sql_server_hva`, `sql_server_rds`, `sql_server_sap_ecc_hva`, `sql_server`
 - `table` (String) The table name unique within the schema to which connector will sync the data. Required for connector creation of services:<br>
 `adroll`, `akamai`, `akeneo`, `algolia`, `amazon_dsp`, `assembled`, `aws_cost_report`, `azure_blob_storage`, `box`, `brave_ads`, `buzzsprout`, `canvas_data_2_by_instructure`, `chargebee_product_catalog_2`, `chargedesk`, `cloudflare_analytics`, `clubspeed`, `constant_contact`, `criteo_retail_media`, `destini`, `double_click_campaign_manager`, `double_click_publishers`, `dropbox_sign`, `dropbox`, `dsv`, `duoplane`, `email`, `eventsforce`, `everflow`, `facebook`, `forj_community`, `freshdesk_contact_center`, `freshsuccess`, `ftp`, `gcs`, `google_analytics`, `google_classroom`, `google_display_and_video_360`, `google_drive`, `google_sheets`, `grin`, `happyfox`, `jama_software`, `jibble`, `justcall`, `kinesis`, `learnupon`, `livechat_partner`, `looker_source`, `mixmax`, `mixpanel`, `navan`, `open_data_dc`, `paddle`, `referralhero`, `reviewsai`, `revops`, `rollbar`, `s3`, `safebase`, `sftp`, `shiphero`, `sistrix`, `slack`, `sugarcrm`, `teamtailor`, `tive`, `wasabi_cloud_storage`, `webhooks`, `wherefour`, `wordpress`, `workday`, `workleap_officevibe`, `youtube_analytics`
 - `table_group_name` (String) Table group name. Combined with the schema to form the Fivetran connection name '<schema>.<table_group_name>'. Required for connector creation of services:<br>
-`azure_blob_storage`, `box`, `dropbox`, `email`, `ftp`, `gcs`, `google_drive`, `guidewire_cloud_data_access`, `s3_compatible_storage`, `s3`, `sftp`, `share_point`, `workday`
+`azure_blob_storage`, `box`, `dropbox`, `email`, `ftp`, `gcs`, `google_drive`, `guidewire_cloud_data_access`, `local_file_system`, `s3_compatible_storage`, `s3`, `sftp`, `share_point`, `workday`
 
 
 <a id="nestedblock--status"></a>

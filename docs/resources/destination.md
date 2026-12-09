@@ -142,6 +142,8 @@ Optional:
 	- Service `new_s3_datalake`: (Immutable) The name of the bucket to be used as destination
 	- Service `redshift`: The name of the storage bucket you want to use to stage your data. Use this parameter only if you are using Hybrid Deployment.
 	- Service `snowflake`: The name of the storage bucket you want to use to stage your data. Use this parameter only if you are using Hybrid Deployment and want to use an S3 or GCS bucket to stage your data.
+- `bucket_owner` (String) Field usage depends on `service` value: 
+	- Service `managed_data_lake`: (Immutable) Whether the bucket is provisioned by you or by Fivetran.
 - `bucket_region` (String) Field usage depends on `service` value: 
 	- Service `databricks`: Your bucket's region
 	- Service `redshift`: The AWS Region of the S3 bucket you want to use to stage your data. Use this parameter only if you are using Hybrid Deployment.
@@ -266,6 +268,14 @@ Optional:
 	- Service `snowflake`: External storage parent folder URL
 - `external_volume_location` (String) Field usage depends on `service` value: 
 	- Service `databricks`: Specifies the external volume path where you want Fivetran to create the unstructured files.
+- `file_bucket` (String) Field usage depends on `service` value: 
+	- Service `big_query`: GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files.
+	- Service `big_query_dts`: GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files.
+	- Service `managed_big_query`: GCS bucket used to stage unstructured files. Required if you want Fivetran to replicate unstructured files.
+- `file_folder` (String) Field usage depends on `service` value: 
+	- Service `big_query`: GCS folder within `fileBucket` used to stage unstructured files.
+	- Service `big_query_dts`: GCS folder within `fileBucket` used to stage unstructured files.
+	- Service `managed_big_query`: GCS folder within `fileBucket` used to stage unstructured files.
 - `fivetran_glue_role_arn` (String)
 - `fivetran_msk_role_arn` (String)
 - `fivetran_role_arn` (String) Field usage depends on `service` value: 
@@ -320,6 +330,8 @@ Optional:
 	- Service `onelake`: (Immutable) OneLake lakehouse GUID
 - `lakehouse_name` (String) Field usage depends on `service` value: 
 	- Service `onelake`: (Immutable) Name of your lakehouse
+- `mdls_group_id` (String) Field usage depends on `service` value: 
+	- Service `snowflake`: The managed data lake service (MDLS) group to use as storage. Required when tableType is `LAKEHOUSE`; not applicable when tableType is `NATIVE`.
 - `msk_sts_region` (String)
 - `num_of_partitions` (Number) Field usage depends on `service` value: 
 	- Service `confluent_cloud_wh`: Number of partitions per topic.
@@ -518,6 +530,27 @@ Optional:
 	- Service `managed_data_lake`: Specifies how long you want us to retain your table snapshots. We delete the snapshots that are older than the retention period during our table maintenance operations. Default value: `ONE_WEEK`.
 	- Service `new_s3_datalake`: Snapshots older than the retention period are deleted every week. Default value: `ONE_WEEK`.
 	- Service `onelake`: Snapshots older than the retention period are deleted every week. Default value: `ONE_WEEK`.
+- `ssh_algorithm` (String) Field usage depends on `service` value: 
+	- Service `aurora_postgres_warehouse`: SSH Key Type
+	- Service `aurora_warehouse`: SSH Key Type
+	- Service `azure_postgres_warehouse`: SSH Key Type
+	- Service `azure_sql_data_warehouse`: SSH Key Type
+	- Service `azure_sql_database`: SSH Key Type
+	- Service `azure_sql_managed_db_warehouse`: SSH Key Type
+	- Service `maria_rds_warehouse`: SSH Key Type
+	- Service `maria_warehouse`: SSH Key Type
+	- Service `mysql_rds_warehouse`: SSH Key Type
+	- Service `mysql_warehouse`: SSH Key Type
+	- Service `oracle_rac_warehouse`: SSH Key Type
+	- Service `oracle_rds_warehouse`: SSH Key Type
+	- Service `oracle_warehouse`: SSH Key Type
+	- Service `postgres_databricks_warehouse`: SSH Key Type
+	- Service `postgres_gcp_warehouse`: SSH Key Type
+	- Service `postgres_rds_warehouse`: SSH Key Type
+	- Service `postgres_warehouse`: SSH Key Type
+	- Service `redshift`: SSH Key Type
+	- Service `sql_server_rds_warehouse`: SSH Key Type
+	- Service `sql_server_warehouse`: SSH Key Type
 - `storage_account_key` (String, Sensitive) Field usage depends on `service` value: 
 	- Service `azure_sql_data_warehouse`: The access key of the Azure storage account you want to use to stage your data. Use this parameter only if you are using Hybrid Deployment.
 	- Service `databricks`: Your storage account key
@@ -539,6 +572,8 @@ Optional:
 	- Service `managed_big_query`: Stores JSON columns as JSON instead of STRING. This parameter is applicable only to destinations created before August 1, 2025.
 - `table_format` (String) Field usage depends on `service` value: 
 	- Service `new_s3_datalake`: (Immutable) The table format in which you want to sync your tables. Valid values are ICEBERG and DELTA_LAKE
+- `table_type` (String) Field usage depends on `service` value: 
+	- Service `snowflake`: Determines how tables are stored: `NATIVE` writes Snowflake Native Tables using Snowflake compute, while `LAKEHOUSE` writes Iceberg tables to a managed data lake to reduce Snowflake ingestion cost. `LAKEHOUSE` is not supported for Hybrid Deployment destinations.
 - `tenant_id` (String) Field usage depends on `service` value: 
 	- Service `adls`: Tenant id of service principal
 	- Service `databricks_via_managed_data_lake`: Tenant ID of the service principal you created for Fivetran. Use this parameter only if you want to deploy your data lake on ADLS.
@@ -639,6 +674,8 @@ Optional:
 	- Service `snowflake`: Database user name
 	- Service `sql_server_rds_warehouse`: Database user name
 	- Service `sql_server_warehouse`: Database user name
+- `vacuum_day` (String) Field usage depends on `service` value: 
+	- Service `databricks`: The day of the weekend on which Fivetran runs VACUUM operations on Delta tables.
 - `workspace_guid` (String) Field usage depends on `service` value: 
 	- Service `databricks_via_managed_data_lake`: (Immutable) OneLake workspace GUID.
 	- Service `managed_data_lake`: (Immutable) OneLake workspace GUID.
