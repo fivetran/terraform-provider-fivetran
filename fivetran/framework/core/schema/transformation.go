@@ -126,6 +126,10 @@ func transformationConfigDatasourceSchema() map[string]datasourceSchema.Attribut
 			Computed: true,
 			Description: `The Quickstart transformation package name`,
 		},
+		"schema_name": datasourceSchema.StringAttribute{
+			Computed: true,
+			Description: `The base schema name for the Quickstart transformation models. Staging and intermediate models are written to the ` + "`<schema_name>_staging`" + ` schema, and output models to ` + "`<schema_name>_reports`" + `. Returns the default name if no name was set. Not returned for DBT_CORE transformations.`,
+		},
 		"connection_ids": datasourceSchema.SetAttribute{
 			ElementType: basetypes.StringType{},
 			Computed: true,
@@ -178,6 +182,12 @@ func transformationConfigResourceSchema() map[string]resourceSchema.Attribute {
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			Optional:    true,
 			Description: `The Quickstart transformation package name`,
+		},
+		"schema_name": resourceSchema.StringAttribute{
+			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			Optional:    true,
+			Computed:    true,
+			Description: `The base schema name for the Quickstart transformation models. Staging and intermediate models are written to the ` + "`<schema_name>_staging`" + ` schema, and output models to ` + "`<schema_name>_reports`" + `. If not set, Fivetran uses a default name. Changing the value triggers a full refresh of all models. Removing it from the configuration keeps the current name and does not reset it to the default. Can be set only for QUICKSTART type transformation.`,
 		},
 		"connection_ids": resourceSchema.SetAttribute{
 			PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplace()},

@@ -44,6 +44,7 @@ var (
     configAttrs = map[string]attr.Type{
         "project_id":              types.StringType,
         "package_name":            types.StringType,
+        "schema_name":             types.StringType,
         "name":                    types.StringType,
         "excluded_models":         types.SetType{ElemType: types.StringType},
         "connection_ids":          types.SetType{ElemType: types.StringType},
@@ -164,6 +165,12 @@ func (d *Transformation) ReadFromResponse(ctx context.Context, resp sdk.Transfor
         configAttrValues["package_name"] = types.StringValue(resp.Data.TransformationConfig.PackageName)
     } else {
         configAttrValues["package_name"] = types.StringNull()
+    }
+
+    if resp.Data.TransformationConfig.SchemaName != "" {
+        configAttrValues["schema_name"] = types.StringValue(resp.Data.TransformationConfig.SchemaName)
+    } else {
+        configAttrValues["schema_name"] = types.StringNull()
     }
 
     if resp.Data.TransformationConfig.Name != "" {

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.58...HEAD)
 
+### Added
+- `fivetran_transformation`: new `transformation_config` attribute `schema_name` for QUICKSTART transformations. It sets the base schema name for the models: staging and intermediate models are written to `<schema_name>_staging`, and output models to `<schema_name>_reports`. If it isn't set, Fivetran uses a default name, which is stored in state without a plan diff. Changing it updates the transformation in place and triggers a full refresh of all models. Removing it from the configuration keeps the current name; it doesn't reset it to the default. Setting it on a DBT_CORE transformation is an error. The `fivetran_transformation` and `fivetran_transformations` data sources return it.
+
 ## [v1.9.58](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...v1.9.58) - 2026-12-02
 
 ### Changed

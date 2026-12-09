@@ -59,6 +59,30 @@ resource "fivetran_transformation" "transformation" {
 }
 ```
 
+## Example Usage for Quickstart Transformation with a custom schema name
+
+Set `schema_name` to choose the base schema name for the models. They are written to `<schema_name>_staging` (staging and intermediate models) and `<schema_name>_reports` (output models). Without `schema_name`, Fivetran uses a default name. Changing `schema_name` later updates the transformation in place and triggers a full refresh of all models. Removing it from the configuration keeps the current name; it doesn't reset it to the default.
+
+```hcl
+resource "fivetran_transformation" "transformation" {
+    provider = fivetran-provider
+
+    type = "QUICKSTART"
+    paused = true
+
+    schedule {
+        schedule_type = "TIME_OF_DAY"
+        time_of_day = "11:00"
+    }
+
+    transformation_config {
+        package_name = "package_name"
+        connection_ids = ["connection_id1", "connection_id2"]
+        schema_name = "my_quickstart"
+    }
+}
+```
+
 ## Example Usages for Transformation Schedule section
 
 ```hcl

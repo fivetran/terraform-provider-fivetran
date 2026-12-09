@@ -125,6 +125,12 @@ func (d *Transformations) ReadFromResponse(ctx context.Context, resp transformat
 				configAttrValues["package_name"] = types.StringNull()
 			}
 
+			if v.TransformationConfig.SchemaName != "" {
+				configAttrValues["schema_name"] = types.StringValue(v.TransformationConfig.SchemaName)
+			} else {
+				configAttrValues["schema_name"] = types.StringNull()
+			}
+
 			if v.TransformationConfig.Name != "" {
 				configAttrValues["name"] = types.StringValue(v.TransformationConfig.Name)
 			} else {
