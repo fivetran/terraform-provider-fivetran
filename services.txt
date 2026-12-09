@@ -28,6 +28,7 @@ alchemer
 algolia
 alida
 amazon_ads
+amazon_appstore_reporting
 amazon_attribution
 amazon_dsp
 amazon_selling_partner
@@ -143,7 +144,6 @@ circle_community_platform
 circleci
 cj_commission_detail
 clari
-claude_compliance
 clazar
 clickup
 clockify
@@ -184,6 +184,7 @@ crowddev
 crunchbase
 cube_software
 culture_amp
+cursor
 customerio
 cvent
 d2l_brightspace
@@ -248,6 +249,8 @@ fillout
 firebase
 fireflies
 firehydrant
+fireworks_ai
+five9
 fivetran_log
 flexport
 float
@@ -295,6 +298,7 @@ google_analytics_4_export
 google_business_profile
 google_calendar
 google_classroom
+google_cloud_billing
 google_cloud_function
 google_cloud_mysql
 google_cloud_postgresql
@@ -451,7 +455,7 @@ nice
 notion
 nylas
 odoo
-odoo_native
+odoo_synconics
 okendo
 okta
 ometria
@@ -462,7 +466,7 @@ onetrust
 open_data_dc
 open_exchange_rates
 openai
-openai_compliance_platform
+openai_ads_reports
 opendistro
 opensearch
 optimizely
@@ -621,6 +625,7 @@ shortcut
 shortio
 showpad
 siemens_building_x_openness
+sierra
 sigma_computing_source
 simplecast
 simplesat
@@ -685,6 +690,7 @@ textus
 the_movie_database
 the_trade_desk
 thinkific
+threads
 ticket_tailor
 tiktok_ads
 tiktok_organic

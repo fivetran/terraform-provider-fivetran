@@ -9,6 +9,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `fivetran_transformation`: new `transformation_config` attribute `schema_name` for QUICKSTART transformations. It sets the base schema name for the models: staging and intermediate models are written to `<schema_name>_staging`, and output models to `<schema_name>_reports`. If it isn't set, Fivetran uses a default name, which is stored in state without a plan diff. Changing it updates the transformation in place and triggers a full refresh of all models. Removing it from the configuration keeps the current name; it doesn't reset it to the default. Setting it on a DBT_CORE transformation is an error. The `fivetran_transformation` and `fivetran_transformations` data sources return it.
+- New connection services supported in `fivetran_connector`: `amazon_appstore_reporting`, `cursor`, `fireworks_ai`, `five9`, `google_cloud_billing`, `odoo_synconics`, `openai_ads_reports`, `sierra`, `threads`.
+- `fivetran_connector`: new `config` fields from the latest OpenAPI schema:
+  - `account_status`: `fireworks_ai`
+  - `api_domain`: `maxio_saasoptics`
+  - `api_rate_limit_tier`: `tiktok_organic_app`
+  - `application_path`: `guidewire_cloud_data_access`
+  - `archive_azure_credential`: `guidewire_cloud_data_access`
+  - `archive_gcs_credential`: `guidewire_cloud_data_access`
+  - `archive_s3_credential`: `guidewire_cloud_data_access`
+  - `archive_storage_option`: `guidewire_cloud_data_access`
+  - `azure_credential`: `email`
+  - `blr_windows_auth_server_certificate`: `sql_server_hva`, `sql_server_sap_ecc_hva`
+  - `blr_windows_auth_server_grpc_port`: `sql_server_hva`, `sql_server_sap_ecc_hva`
+  - `business_category_tiktok_organic_app`: `tiktok_organic_app`
+  - `client_certificate_private_key_passphrase`: `share_point`
+  - `cloud_storage_option`: `email`
+  - `company_api_token`: `pennylane`
+  - `component_qualifiers`: `sonarqube`
+  - `crawl_id`: `sierra`
+  - `cursor_rollback_hours`: `netsuite_suiteanalytics`
+  - `custom_app_client_id`: `amazon_selling_partner`
+  - `custom_reports.reporting_timezone`: `pinterest_ads`
+  - `custom_reports.rolling_window`: `snapchat_ads`
+  - `custom_reports.targeting_type`: `pinterest_ads`
+  - `database_endpoint`: `aurora`, `magento_mysql_rds`, `maria_rds`, `mysql_rds`, `postgres`
+  - `default_branch_only`: `github`
+  - `enable_active_data_guard`: `sap_oracle`
+  - `enable_archive_bucket`: `guidewire_cloud_data_access`
+  - `enable_log_destination`: `sap_oracle`
+  - `event_hub_name`: `azure_event_hub`
+  - `files.file_source`: `email`
+  - `files.link_pattern`: `email`
+  - `gcs_credential`: `email`
+  - `grant_type`: `salesforce`, `salesforce_sandbox`
+  - `include_inactive_records_in_formula_models`: `salesforce`, `salesforce_sandbox`
+  - `integration_user`: `salesforce`, `salesforce_sandbox`
+  - `invoice_weekly_resync`: `stripe`, `stripe_test`
+  - `is_graphql_enabled`: `shopify`
+  - `jwt_private_key`: `salesforce`, `salesforce_sandbox`
+  - `local_wallet_machine_id`: `oracle`, `oracle_ebs`, `oracle_rac`, `sap_oracle`
+  - `log_destination`: `sap_oracle`
+  - `my_domain_url`: `pardot`, `pardot_sandbox`
+  - `oauth2_client_id`: `databricks_db`
+  - `oauth2_secret`: `databricks_db`
+  - `oracle2_update_method`: `sap_oracle`
+  - `partial_resync_lookback_unit`: `oracle_fusion_cloud_apps_crm`, `oracle_fusion_cloud_apps_fscm`, `oracle_fusion_cloud_apps_hcm`
+  - `partial_resync_lookback_value`: `oracle_fusion_cloud_apps_crm`, `oracle_fusion_cloud_apps_fscm`, `oracle_fusion_cloud_apps_hcm`
+  - `perform_partial_resync`: `oracle_fusion_cloud_apps_crm`, `oracle_fusion_cloud_apps_fscm`, `oracle_fusion_cloud_apps_hcm`
+  - `platform`: `tiktok_shop_partner_center`
+  - `primary_always_encrypted`: `sap_oracle`
+  - `primary_database`: `sap_oracle`
+  - `primary_db_host`: `sap_oracle`
+  - `primary_db_port`: `sap_oracle`
+  - `private_app_access_token`: `hubspot`
+  - `proxy_host_config_key`: `connector_sdk`
+  - `redo_log_source`: `oracle`, `oracle_ebs`, `oracle_rac`, `oracle_rds`
+  - `reporting_api_host`: `culture_amp`
+  - `reporting_api_token`: `culture_amp`
+  - `reporting_api_username`: `culture_amp`
+  - `reports.aggregation_level`: `openai_ads_reports`
+  - `reports.time_granularity`: `openai_ads_reports`
+  - `resync_on_timeframe_change`: `adobe_analytics`, `facebook_ads`, `reddit_ads`
+  - `rollback_strategy`: `servicenow`
+  - `rollback_window_unit`: `servicenow`
+  - `s3_credential`: `email`
+  - `sap_connection_mode`: `sap_oracle`
+  - `schema_registry_auth_method`: `confluent_cloud`
+  - `secrets_list_connector_sdk`: `connector_sdk`
+  - `specific_profiles`: `amazon_attribution`
+  - `ssh_algorithm`: 50 services, including `adobe_analytics_data_feed`, `apache_kafka`, `aurora`, `aurora_postgres`
+  - `ssh_private_key`: `sftp`
+  - `ssh_private_key_passphrase`: `sftp`
+  - `sync_inconsistent_rows`: 12 services, including `azure_blob_storage`, `box`, `dropbox`, `email`
+  - `threads_user_id`: `threads`
+  - `trailing_sync_enabled`: `marketo`
+  - `url`: `navan`
+- `fivetran_connector`: new `auth` fields from the latest OpenAPI schema:
+  - `client_certificate`: `azure_blob_storage`, `azure_event_hub`
+  - `client_certificate_private_key`: `azure_blob_storage`, `azure_event_hub`
+  - `client_certificate_private_key_passphrase`: `azure_blob_storage`, `azure_event_hub`
+  - `custom_app_client_secret`: `amazon_selling_partner`
+  - `custom_app_refresh_token`: `amazon_selling_partner`
+  - `schema_registry_oauth_client_id`: `confluent_cloud`
+  - `schema_registry_oauth_client_secret`: `confluent_cloud`
+  - `schema_registry_oauth_identity_pool_id`: `confluent_cloud`
+  - `schema_registry_oauth_logical_cluster_id`: `confluent_cloud`
+  - `schema_registry_oauth_scope`: `confluent_cloud`
+  - `schema_registry_oauth_token_endpoint_url`: `confluent_cloud`
+- `fivetran_destination`: new `config` fields from the latest OpenAPI schema:
+  - `bucket_owner`: `databricks_via_managed_data_lake`, `managed_data_lake`
+  - `file_bucket`: `big_query`, `big_query_dts`, `managed_big_query`
+  - `file_folder`: `big_query`, `big_query_dts`, `managed_big_query`
+  - `mdls_group_id`: `snowflake`
+  - `ssh_algorithm`: 20 services, including `aurora_postgres_warehouse`, `aurora_warehouse`, `azure_postgres_warehouse`, `azure_sql_data_warehouse`
+  - `table_type`: `snowflake`
+  - `vacuum_day`: `databricks`
 
 ## [v1.9.58](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...v1.9.58) - 2026-12-02
 
