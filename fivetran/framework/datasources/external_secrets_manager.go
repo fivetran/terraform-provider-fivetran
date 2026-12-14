@@ -51,6 +51,19 @@ func (d *externalSecretsManager) Read(ctx context.Context, req datasource.ReadRe
 		return
 	}
 
+	// The API may leave out the external ID of an AWS instance; it equals the account ID.
+	if detailsResponse.Data.Type == fivetranSchema.EsmTypeAws && detailsResponse.Data.Config.ExternalId == "" {
+		info, err := d.GetClient().AccountInfo().Do(ctx)
+		if err != nil {
+			resp.Diagnostics.AddWarning(
+				"Unable to read the Fivetran account ID",
+				fmt.Sprintf("`config.external_id` is left empty. Use the Fivetran account ID as the external ID of the IAM role. Error: %v; code: %v; message: %v", err, info.Code, info.Message),
+			)
+		} else {
+			detailsResponse.Data.Config.ExternalId = info.Data.AccountId
+		}
+	}
+
 	resp.Diagnostics.Append(data.ReadFromResponse(ctx, detailsResponse)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

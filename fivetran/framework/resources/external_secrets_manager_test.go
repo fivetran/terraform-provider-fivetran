@@ -367,3 +367,37 @@ func TestResourceExternalSecretsManagerValidationMock(t *testing.T) {
 		},
 	})
 }
+
+func TestResourceExternalSecretsManagerUnknownConfigValueMock(t *testing.T) {
+	var m *esmMock
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { m = setupEsmMock(t, esmAwsCreateResponse) },
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				// vault_url is unknown at plan time and resolves to null, so validation must not reject it.
+				Config: `
+				resource "terraform_data" "later" {
+					input = null
+				}
+
+				resource "fivetran_external_secrets_manager" "esm" {
+					provider = fivetran-provider
+					type = "AWS_SECRET_MANAGER"
+					name = "aws_esm"
+					config = {
+						role_arn = "arn:aws:iam::123:role/one"
+						vault_url = terraform_data.later.output
+					}
+				}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, m.post.Interactions, 1)
+						return nil
+					},
+					resource.TestCheckNoResourceAttr("fivetran_external_secrets_manager.esm", "config.vault_url"),
+				),
+			},
+		},
+	})
+}

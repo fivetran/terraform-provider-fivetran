@@ -72,7 +72,7 @@ func (r *externalSecretsManager) ValidateConfig(ctx context.Context, req resourc
 	}
 	fields := config.Fields()
 	for _, name := range model.ExternalSecretsManagerConfigFields {
-		if fields[name].IsNull() || containsString(allowed, name) {
+		if fields[name].IsNull() || fields[name].IsUnknown() || containsString(allowed, name) {
 			continue
 		}
 		resp.Diagnostics.AddAttributeError(

@@ -134,3 +134,45 @@ func TestDataSourceAccountMock(t *testing.T) {
 		},
 	})
 }
+
+func TestDataSourceExternalSecretsManagerAwsExternalIdMock(t *testing.T) {
+	var accountInfo *mock.Handler
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			tfmock.MockClient().When(http.MethodGet, "/v1/external-secrets-managers/esm_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "", tfmock.CreateMapFromJsonString(t, `{
+						"id": "esm_id", "type": "AWS_SECRET_MANAGER", "name": "aws_esm", "is_hybrid_deployment": false,
+						"created_at": "c", "updated_at": "u",
+						"config": {"role_arn": "arn:aws:iam::123:role/one"}
+					}`)), nil
+				},
+			)
+			accountInfo = tfmock.MockClient().When(http.MethodGet, "/v1/account/info").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "", tfmock.CreateMapFromJsonString(t, `{
+						"account_id": "account_id", "account_name": "Account", "user_id": "user_id"
+					}`)), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+				data "fivetran_external_secrets_manager" "esm" {
+					provider = fivetran-provider
+					id = "esm_id"
+				}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, accountInfo.Interactions > 0, true)
+						return nil
+					},
+					resource.TestCheckResourceAttr("data.fivetran_external_secrets_manager.esm", "config.external_id", "account_id"),
+				),
+			},
+		},
+	})
+}
