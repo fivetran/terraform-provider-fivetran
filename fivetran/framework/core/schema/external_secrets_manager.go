@@ -41,9 +41,11 @@ const esmExternalIdDescription = "AWS_SECRET_MANAGER: the external ID to put in 
 func esmConfigResourceAttributes() map[string]resourceSchema.Attribute {
 	attrs := map[string]resourceSchema.Attribute{}
 	for _, f := range esmConfigFields {
+		// Empty strings are rejected: to remove a field, leave it out of the configuration.
 		attr := resourceSchema.StringAttribute{
 			Optional:            true,
 			MarkdownDescription: f.description,
+			Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
 		}
 		if f.name == "vault_auth_method" {
 			attr.Validators = []validator.String{stringvalidator.OneOf("AWS_IAM", "KUBERNETES_JWT_OIDC")}

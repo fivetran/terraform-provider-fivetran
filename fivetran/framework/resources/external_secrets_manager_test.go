@@ -350,6 +350,20 @@ func TestResourceExternalSecretsManagerValidationMock(t *testing.T) {
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`value must be one of`),
 			},
+			{
+				Config: `
+				resource "fivetran_external_secrets_manager" "esm" {
+					provider = fivetran-provider
+					type = "HASHICORP_VAULT"
+					name = "vault_esm"
+					config = {
+						vault_address = "https://vault.example.com"
+						namespace = ""
+					}
+				}`,
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`(?s)config.namespace.*length must be at least 1`),
+			},
 		},
 	})
 }

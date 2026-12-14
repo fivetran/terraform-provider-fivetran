@@ -133,4 +133,4 @@ terraform import fivetran_external_secrets_manager.my_imported_esm {esm_id}
 terraform state show 'fivetran_external_secrets_manager.my_imported_esm'
 ```
 
-5. Copy the values and paste them to your `.tf` configuration. Copy every `config` field: a field left out of the configuration is removed from the External Secrets Manager on the next `terraform apply`.
+5. Copy the values and paste them to your `.tf` configuration. Copy every `config` field except `external_id`, which is read-only and is rejected in the configuration. Any other `config` field left out of the configuration is removed from the External Secrets Manager on the next `terraform apply`.
