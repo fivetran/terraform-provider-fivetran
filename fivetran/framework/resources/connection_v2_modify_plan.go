@@ -52,7 +52,8 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if !isCreate && len(secrets) > 0 {
+	planKeys, _ := externalSecretsKeys(plan.ExternalSecretsKeysConfig)
+	if !isCreate && (len(secrets) > 0 || len(planKeys) > 0) {
 		var configuredConfig types.Dynamic
 		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("config"), &configuredConfig)...)
 		if resp.Diagnostics.HasError() {
@@ -60,15 +61,18 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		}
 		// Omitted optional/computed config inherits its prior state. Remove fields now
 		// managed through config_secrets so migration produces an update even without
-		// a version change. Keep other inherited fields in the state mask.
+		// a version change, and fields now read from an External Secrets Manager, which the API
+		// leaves out of config. Keep other inherited fields in the state mask.
 		if configuredConfig.IsNull() || configuredConfig.IsUnderlyingValueNull() {
 			inheritedConfig, diags := core.DynamicToMap(ctx, state.Config)
 			resp.Diagnostics.Append(diags...)
 			moved := false
-			for name := range secrets {
-				if _, ok := inheritedConfig[name]; ok {
-					delete(inheritedConfig, name)
-					moved = true
+			for _, names := range []map[string]interface{}{secrets, withMappedFields(nil, plan.ExternalSecretsKeysConfig)} {
+				for name := range names {
+					if _, ok := inheritedConfig[name]; ok {
+						delete(inheritedConfig, name)
+						moved = true
+					}
 				}
 			}
 			if moved {
@@ -102,6 +106,12 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		}
 	}
 
+	if !isCreate && !isRootReplacement {
+		validateExternalSecretsTurnedOff(plan.ExternalSecretsManagerId, state.ExternalSecretsManagerId, state.ExternalSecretsKeysConfig,
+			[]map[string]interface{}{planConfig, secrets, planAuth, authSecrets}, secretsUnknown || authSecretsUnknown,
+			"config, config_secrets, auth or auth_secrets", &resp.Diagnostics)
+	}
+
 	if !isCreate && !isRootReplacement && len(planConfig) == 0 && len(planAuth) == 0 && len(secrets) == 0 && len(authSecrets) == 0 {
 		return
 	}
@@ -118,9 +128,10 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		return
 	}
 
-	// A required field can also be set in config_secrets or auth_secrets, which are only in the configuration.
-	requiredConfig := mergeConnectionV2Secrets(planConfig, secrets)
-	requiredAuth := mergeConnectionV2Secrets(planAuth, authSecrets)
+	// A required field can also be set in config_secrets or auth_secrets, which are only in the
+	// configuration, or be read from an External Secrets Manager.
+	requiredConfig := withMappedFields(mergeConnectionV2Secrets(planConfig, secrets), plan.ExternalSecretsKeysConfig)
+	requiredAuth := withMappedFields(mergeConnectionV2Secrets(planAuth, authSecrets), plan.ExternalSecretsKeysConfig)
 
 	// A wholly unknown secrets attribute may hold any required field, so defer that slot to the API.
 	validateRequired := func() {
@@ -162,6 +173,10 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		compareConfig = fillImportedImmutableFields(planConfig, stateConfig, &meta.Config, path.Root("config"), true, state.Name, plan.Service.ValueString(), &resp.Diagnostics)
 		compareAuth = fillImportedImmutableFields(planAuth, stateAuth, &meta.Auth, path.Root("auth"), false, state.Name, plan.Service.ValueString(), &resp.Diagnostics)
 	}
+
+	// A field moved to external_secrets_keys_config leaves config, which isn't a change of its value.
+	compareConfig = withoutMappedFields(compareConfig, planKeys)
+	compareAuth = withoutMappedFields(compareAuth, planKeys)
 
 	service := plan.Service.ValueString()
 	hasImmutableReplacement := appendImmutableRequiresReplace(planConfig, compareConfig, &meta.Config, path.Root("config"), resp, service, "", connectionWording)

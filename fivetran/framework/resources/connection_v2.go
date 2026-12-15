@@ -161,6 +161,12 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	r.applyCreateRootFields(svc, data)
+	if !data.ExternalSecretsManagerId.IsNull() && !data.ExternalSecretsManagerId.IsUnknown() {
+		svc.ExternalSecretsManagerId(data.ExternalSecretsManagerId.ValueString())
+	}
+	if keys, _ := externalSecretsKeys(data.ExternalSecretsKeysConfig); len(keys) > 0 {
+		svc.ExternalSecretsKeysConfig(keys)
+	}
 
 	response, err := svc.DoCustomWithUserAgentSuffix(ctx, connectionV2UserAgentSuffix)
 	if err != nil {
@@ -267,6 +273,9 @@ func (r *connectionV2) Read(ctx context.Context, req resource.ReadRequest, resp 
 	destinationConfiguration := data.DestinationConfiguration
 	schedule := data.Schedule
 
+	// The API leaves the fields read from an External Secrets Manager out of config.
+	configMask = withoutMappedFields(configMask, response.Data.ExternalSecretsKeysConfig)
+
 	resp.Diagnostics.Append(data.ReadFromResponse(ctx, response, meta, configMask)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -328,6 +337,10 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	authPatch := core.PrepareConfigPatchDynamicWithService(planAuth, stateAuth, &meta.Auth, service)
 	authPatch = core.CoerceMapToMetadata(applyConnectionV2SecretsToPatch(authPatch, authSecrets, stateAuth, &meta.Auth, authSecretsVersionChanged), &meta.Auth)
 
+	esm := planExternalSecretsUpdate(plan.ExternalSecretsManagerId, plan.ExternalSecretsKeysConfig, state.ExternalSecretsManagerId, state.ExternalSecretsKeysConfig)
+	configPatch = core.CoerceMapToMetadata(esm.applyToPatch(configPatch, mergeConnectionV2Secrets(planConfig, secrets), &meta.Config, true, &meta.Auth), &meta.Config)
+	authPatch = core.CoerceMapToMetadata(esm.applyToPatch(authPatch, mergeConnectionV2Secrets(planAuth, authSecrets), &meta.Auth, false, &meta.Config), &meta.Auth)
+
 	runSetupTestsPlan := core.GetBoolOrDefault(plan.RunSetupTests, false)
 	trustCertificatesPlan := core.GetBoolOrDefault(plan.TrustCertificates, false)
 	trustFingerprintsPlan := core.GetBoolOrDefault(plan.TrustFingerprints, false)
@@ -341,7 +354,7 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	trustFingerprintsChanged := !plan.TrustFingerprints.Equal(state.TrustFingerprints)
 	anyTriggerFieldChanged := runSetupTestsChanged || trustCertificatesChanged || trustFingerprintsChanged
 
-	hasOtherChanges := len(configPatch) > 0 || len(authPatch) > 0 || r.hasRootFieldChanges(plan, state)
+	hasOtherChanges := len(configPatch) > 0 || len(authPatch) > 0 || esm.changed || r.hasRootFieldChanges(plan, state)
 	onlyTriggerFieldsChanged := anyTriggerFieldChanged && !hasOtherChanges
 	// config/auth differ from state, but nothing in them has to be sent: e.g. only the order of a
 	// set-typed field changed, which happens when state holds an order the API returned earlier.
@@ -403,6 +416,14 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 			svc.AuthCustom(&authPatch)
 		}
 		r.applyUpdateRootFields(svc, plan, state)
+		if esm.turnOff {
+			svc.RemoveExternalSecretsManager()
+		} else if esm.managerId != "" {
+			svc.ExternalSecretsManagerId(esm.managerId)
+		}
+		if len(esm.keys) > 0 {
+			svc.ExternalSecretsKeysConfig(esm.keys)
+		}
 
 		response, updateErr = svc.DoCustomWithUserAgentSuffix(ctx, connectionV2UserAgentSuffix)
 		if updateErr != nil {

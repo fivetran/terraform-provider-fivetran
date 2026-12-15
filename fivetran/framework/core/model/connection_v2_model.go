@@ -55,6 +55,9 @@ type ConnectionV2ResourceModel struct {
 
 	Status   types.Object `tfsdk:"status"`
 	Schedule types.Object `tfsdk:"schedule"`
+
+	ExternalSecretsManagerId  types.String `tfsdk:"external_secrets_manager_id"`
+	ExternalSecretsKeysConfig types.Map    `tfsdk:"external_secrets_keys_config"`
 }
 
 func ConnectionV2CodeMessageAttrTypes() map[string]attr.Type {
@@ -105,40 +108,42 @@ func ConnectionV2ScheduleAttrTypes() map[string]attr.Type {
 
 func ConnectionV2ResourceModelAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"id":                         types.StringType,
-		"name":                       types.StringType,
-		"connected_by":               types.StringType,
-		"created_at":                 types.StringType,
-		"group_id":                   types.StringType,
-		"service":                    types.StringType,
-		"config":                     types.DynamicType,
-		"config_secrets":             types.DynamicType,
-		"config_secrets_version":     types.Int64Type,
-		"auth":                       types.DynamicType,
-		"auth_secrets":               types.DynamicType,
-		"auth_secrets_version":       types.Int64Type,
-		"succeeded_at":               types.StringType,
-		"failed_at":                  types.StringType,
-		"service_version":            types.StringType,
-		"sync_frequency":             types.Int64Type,
-		"schedule_type":              types.StringType,
-		"pause_after_trial":          types.BoolType,
-		"daily_sync_time":            types.StringType,
-		"connect_card_config":        types.ObjectType{AttrTypes: ConnectionV2ConnectCardConfigAttrTypes()},
-		"destination_schema_names":   types.StringType,
-		"destination_configuration":  types.ObjectType{AttrTypes: ConnectionV2DestinationConfigurationAttrTypes()},
-		"proxy_agent_id":             types.StringType,
-		"networking_method":          types.StringType,
-		"hybrid_deployment_agent_id": types.StringType,
-		"private_link_id":            types.StringType,
-		"data_delay_sensitivity":     types.StringType,
-		"data_delay_threshold":       types.Int64Type,
-		"data_checks":                types.BoolType,
-		"run_setup_tests":            types.BoolType,
-		"trust_certificates":         types.BoolType,
-		"trust_fingerprints":         types.BoolType,
-		"status":                     types.ObjectType{AttrTypes: ConnectionV2StatusAttrTypes()},
-		"schedule":                   types.ObjectType{AttrTypes: ConnectionV2ScheduleAttrTypes()},
+		"id":                           types.StringType,
+		"name":                         types.StringType,
+		"connected_by":                 types.StringType,
+		"created_at":                   types.StringType,
+		"group_id":                     types.StringType,
+		"service":                      types.StringType,
+		"config":                       types.DynamicType,
+		"config_secrets":               types.DynamicType,
+		"config_secrets_version":       types.Int64Type,
+		"auth":                         types.DynamicType,
+		"auth_secrets":                 types.DynamicType,
+		"auth_secrets_version":         types.Int64Type,
+		"succeeded_at":                 types.StringType,
+		"failed_at":                    types.StringType,
+		"service_version":              types.StringType,
+		"sync_frequency":               types.Int64Type,
+		"schedule_type":                types.StringType,
+		"pause_after_trial":            types.BoolType,
+		"daily_sync_time":              types.StringType,
+		"connect_card_config":          types.ObjectType{AttrTypes: ConnectionV2ConnectCardConfigAttrTypes()},
+		"destination_schema_names":     types.StringType,
+		"destination_configuration":    types.ObjectType{AttrTypes: ConnectionV2DestinationConfigurationAttrTypes()},
+		"proxy_agent_id":               types.StringType,
+		"networking_method":            types.StringType,
+		"hybrid_deployment_agent_id":   types.StringType,
+		"private_link_id":              types.StringType,
+		"data_delay_sensitivity":       types.StringType,
+		"data_delay_threshold":         types.Int64Type,
+		"data_checks":                  types.BoolType,
+		"run_setup_tests":              types.BoolType,
+		"trust_certificates":           types.BoolType,
+		"trust_fingerprints":           types.BoolType,
+		"status":                       types.ObjectType{AttrTypes: ConnectionV2StatusAttrTypes()},
+		"schedule":                     types.ObjectType{AttrTypes: ConnectionV2ScheduleAttrTypes()},
+		"external_secrets_manager_id":  types.StringType,
+		"external_secrets_keys_config": types.MapType{ElemType: types.StringType},
 	}
 }
 
@@ -209,6 +214,8 @@ func (d *ConnectionV2ResourceModel) readFromResponseData(ctx context.Context, da
 	d.TrustFingerprints = boolPointerValue(data.TrustFingerprints)
 	d.Status = connectionV2StatusValue(data.Status)
 	d.Schedule = connectionV2ScheduleValue(data.Schedule, d.Schedule)
+	d.ExternalSecretsManagerId = stringValueOrNull(data.ExternalSecretsManagerId)
+	d.ExternalSecretsKeysConfig = ExternalSecretsKeysConfigValue(data.ExternalSecretsKeysConfig)
 
 	configSlot := (*metadata.Property)(nil)
 	if meta != nil {

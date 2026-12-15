@@ -16,17 +16,9 @@ import (
 )
 
 func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	if r.GetSkipPlanTimeValidation() {
-		return
-	}
-
 	var data model.DestinationV2ResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if data.Service.IsNull() || data.Service.IsUnknown() || data.Service.ValueString() == "" {
 		return
 	}
 
@@ -35,6 +27,20 @@ func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.Validat
 	secretsMap, diags := core.DynamicToMapPreserveUnknown(ctx, data.ConfigSecrets)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// The External Secrets Manager reference is checked without metadata, like a local configuration error.
+	esmSections := []externalSecretsSection{
+		{path.Root("config"), configMap},
+		{path.Root("config_secrets"), secretsMap},
+	}
+	validateExternalSecretsReference(data.ExternalSecretsManagerId, data.ExternalSecretsKeysConfig, esmSections, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() || r.GetSkipPlanTimeValidation() {
+		return
+	}
+
+	if data.Service.IsNull() || data.Service.IsUnknown() || data.Service.ValueString() == "" {
 		return
 	}
 
@@ -55,6 +61,7 @@ func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.Validat
 	validateDynamicObject(secretsMap, &meta.Config, path.Root("config_secrets"), &resp.Diagnostics)
 	validateConfigSecrets(secretsMap, configMap, &meta.Config, &resp.Diagnostics)
 	validateDestinationV2RootFields(data, meta, &resp.Diagnostics)
+	validateExternalSecretsCapableFields(meta.ExternalSecretsKeysConfig, data.ExternalSecretsManagerId, data.ExternalSecretsKeysConfig, esmSections, &resp.Diagnostics)
 }
 
 // rejectReadonlyDynamicFields reports readonly fields set in HCL. The API ignores

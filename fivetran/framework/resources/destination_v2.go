@@ -153,6 +153,12 @@ func (r *destinationV2) Create(ctx context.Context, req resource.CreateRequest, 
 		ConfigCustom(&requestConfig)
 
 	r.applyCreateRootFields(svc, data)
+	if !data.ExternalSecretsManagerId.IsNull() && !data.ExternalSecretsManagerId.IsUnknown() {
+		svc.ExternalSecretsManagerId(data.ExternalSecretsManagerId.ValueString())
+	}
+	if keys, _ := externalSecretsKeys(data.ExternalSecretsKeysConfig); len(keys) > 0 {
+		svc.ExternalSecretsKeysConfig(keys)
+	}
 
 	response, err := svc.DoCustomWithUserAgentSuffix(ctx, destinationV2UserAgentSuffix)
 	if err != nil {
@@ -225,6 +231,9 @@ func (r *destinationV2) Read(ctx context.Context, req resource.ReadRequest, resp
 	trustCertificates := data.TrustCertificates
 	trustFingerprints := data.TrustFingerprints
 
+	// The API leaves the fields read from an External Secrets Manager out of config.
+	configMask = withoutMappedFields(configMask, response.Data.ExternalSecretsKeysConfig)
+
 	resp.Diagnostics.Append(data.ReadFromResponse(ctx, response, meta, configMask)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -281,6 +290,8 @@ func (r *destinationV2) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 	applyConfigSecretsToPatch(configPatch, secrets, fieldChanged(plan.ConfigSecretsVersion, state.ConfigSecretsVersion))
+	esm := planExternalSecretsUpdate(plan.ExternalSecretsManagerId, plan.ExternalSecretsKeysConfig, state.ExternalSecretsManagerId, state.ExternalSecretsKeysConfig)
+	configPatch = esm.applyToPatch(configPatch, mergeConfigSecrets(planConfig, secrets), &meta.Config, true, nil)
 	configPatch = core.CoerceMapToMetadata(configPatch, &meta.Config)
 
 	runSetupTestsPlan := core.GetBoolOrDefault(plan.RunSetupTests, destinationV2RunSetupTestsDefault)
@@ -288,7 +299,7 @@ func (r *destinationV2) Update(ctx context.Context, req resource.UpdateRequest, 
 	trustFingerprintsPlan := core.GetBoolOrDefault(plan.TrustFingerprints, destinationV2TrustFingerprintsDefault)
 	configPlan := plan.Config
 
-	hasOtherChanges := len(configPatch) > 0 || r.hasRootFieldChanges(plan, state)
+	hasOtherChanges := len(configPatch) > 0 || esm.changed || r.hasRootFieldChanges(plan, state)
 
 	if hasOtherChanges {
 		// The API defaults run_setup_tests to true when omitted from the PATCH, so
@@ -303,6 +314,14 @@ func (r *destinationV2) Update(ctx context.Context, req resource.UpdateRequest, 
 			svc.ConfigCustom(&configPatch)
 		}
 		r.applyUpdateRootFields(svc, plan, state)
+		if esm.turnOff {
+			svc.RemoveExternalSecretsManager()
+		} else if esm.managerId != "" {
+			svc.ExternalSecretsManagerId(esm.managerId)
+		}
+		if len(esm.keys) > 0 {
+			svc.ExternalSecretsKeysConfig(esm.keys)
+		}
 
 		response, err := svc.DoCustomWithUserAgentSuffix(ctx, destinationV2UserAgentSuffix)
 		if err != nil {

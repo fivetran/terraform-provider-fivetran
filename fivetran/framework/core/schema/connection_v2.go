@@ -278,6 +278,9 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"status":   connectionV2StatusAttribute(),
 		"schedule": connectionV2ScheduleAttribute(),
 	}
+	for name, attribute := range externalSecretsReferenceAttributes("connection", "`config`, `config_secrets`, `auth` or `auth_secrets`") {
+		attributes[name] = attribute
+	}
 
 	return attributes
 }

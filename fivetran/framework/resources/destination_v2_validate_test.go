@@ -414,6 +414,8 @@ func destinationV2Model(t *testing.T, service, groupID string, config map[string
 	}
 
 	return model.DestinationV2ResourceModel{
+		ExternalSecretsManagerId:  types.StringNull(),
+		ExternalSecretsKeysConfig: types.MapNull(types.StringType),
 		Id:                        types.StringValue("destination_id"),
 		GroupId:                   types.StringValue(groupID),
 		Service:                   types.StringValue(service),
