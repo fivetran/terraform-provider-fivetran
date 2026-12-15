@@ -1,0 +1,29 @@
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_9c1d83f18fb646::t_ceaa3779b231ae 940
+  s_9c1d83f18fb646::t_0bb2032553daca 552-682
+fivetran/framework/core/schema/connection_v2.go
+  s_9c1d83f18fb646::t_b2b77660d2cd66 151,436-476
+  s_9c1d83f18fb646::t_40dfb27aea162b 477
+fivetran/framework/resources/connection_v2_validate_test.go
+  s_9c1d83f18fb646::t_9ec152f3213b79 616-635,918-927,940
+fivetran/framework/resources/connection_v2_validate.go
+  s_9c1d83f18fb646::t_b2b77660d2cd66 42-45
+fivetran/framework/resources/connection_v2.go
+  s_9c1d83f18fb646::t_b2b77660d2cd66 119-122,309-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "edf7bfe50b8f8ab005e1433ebba944658dda1b1f",
+  "prompts": {},
+  "sessions": {
+    "s_9c1d83f18fb646": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b3e-c85e-7752-8a1d-3bcdcec267bc",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    }
+  }
+}
