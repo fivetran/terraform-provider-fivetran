@@ -1,0 +1,75 @@
+fivetran/framework/resources/destination_v2_validate_test.go
+  s_56a092956675af::t_38fd48d7a5481f 417-418
+docs/resources/connection_v2.md
+  s_56a092956675af::t_dd9e023990a55c 140-170,196-197
+fivetran/framework/core/schema/connection_v2.go
+  s_56a092956675af::t_4acab24d93899a 281-283
+fivetran/framework/resources/connection_v2.go
+  s_56a092956675af::t_7dc4a55c609c79 164-169,276-278,340-343,357,419-426
+templates/guides/external_secrets_manager_setup.md.tmpl
+  s_56a092956675af::t_4062ba846fccfa 1-119
+templates/resources/destination_v2.md.tmpl
+  s_56a092956675af::t_4062ba846fccfa 81-113
+CHANGELOG.md
+  s_56a092956675af::t_3eee08a1211b5c 14
+fivetran/framework/core/schema/external_secrets_reference.go
+  s_56a092956675af::t_6065bbc783435f 1-37
+fivetran/framework/core/schema/destination_v2.go
+  s_56a092956675af::t_4acab24d93899a 18,126-129
+fivetran/framework/core/model/external_secrets_reference.go
+  s_56a092956675af::t_e447f6aeef6e33 1-19
+fivetran/framework/resources/external_secrets_reference.go
+  s_56a092956675af::t_9855643d2bd5e8 1-310
+fivetran/framework/resources/connection_v2_modify_plan.go
+  s_56a092956675af::t_7112246667080a 64-65,70-75
+  s_56a092956675af::t_50ceec156f2be5 109-114,131-134,177-179
+  s_56a092956675af::t_f9a5c1e63abeb2 55-56
+  s_56a092956675af::t_b3f57af8835d9a 180
+fivetran/framework/resources/connection_v2_validate_test.go
+  s_56a092956675af::t_38fd48d7a5481f 779-809
+fivetran/framework/resources/connection_v2_validate.go
+  s_56a092956675af::t_f9a5c1e63abeb2 39-45,69,92
+fivetran/framework/core/model/connection_v2_model_test.go
+  s_56a092956675af::t_38fd48d7a5481f 57-88
+fivetran/framework/resources/external_secrets_reference_mock_test.go
+  s_56a092956675af::t_121d7fd29cbf36 1-3,5-16,18-20,22-36,38-82,90-91,93-150,152-157,159-164,170-196,198-221,224-259,261-380,382-424,426-452,454-466,468-483,631-633
+  s_56a092956675af::t_160cfd8f640e5a 17,21,37,83,88,92,151,197,260,381,425,467,535,606
+  s_56a092956675af::t_c80b4be0ed5703 158,484-497,500-534,536-568,571-605,607-626,628-630
+  s_56a092956675af::t_dd243c42d2f3ac 4,84-87,89,165-169
+  s_56a092956675af::t_1f78325a24fca9 222-223,453,498-499,569-570,627
+docs/guides/external_secrets_manager_setup.md
+  s_56a092956675af::t_dd9e023990a55c 1-119
+fivetran/framework/core/model/connection_v2_model.go
+  s_56a092956675af::t_e447f6aeef6e33 58-60,145-146,217-218
+  s_56a092956675af::t_d4e00dc9ab3b4e 111-144
+fivetran/framework/core/model/destination_v2_model.go
+  s_56a092956675af::t_e447f6aeef6e33 34-36,58-59,90-91
+templates/resources/connection_v2.md.tmpl
+  s_56a092956675af::t_4062ba846fccfa 140-170
+fivetran/framework/resources/destination_v2.go
+  s_56a092956675af::t_23265f9c8f1768 156-161,234-236,293-294,302,317-324
+docs/resources/destination_v2.md
+  s_56a092956675af::t_dd9e023990a55c 81-113,149-150
+fivetran/framework/resources/destination_v2_modify_plan.go
+  s_56a092956675af::t_d4e00dc9ab3b4e 66-81,98-99,101,105-108
+fivetran/framework/resources/destination_v2_validate.go
+  s_56a092956675af::t_d4e00dc9ab3b4e 33-46,64
+fivetran/framework/resources/connection_v2_modify_plan_test.go
+  s_56a092956675af::t_38fd48d7a5481f 555-585
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "143f488808336be41d890c2170ba02f5f765a8dc",
+  "prompts": {},
+  "sessions": {
+    "s_56a092956675af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acdb6eb1-1d96-4548-a756-885b3be7e6cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
