@@ -1,0 +1,23 @@
+fivetran/framework/core/schema/connection_v2.go
+  s_414aed798d9860::t_30481e72352877 127,431-460
+  s_414aed798d9860::t_c1755f416de778 461
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_414aed798d9860::t_b4d41de7bcfc4e 995
+  s_414aed798d9860::t_30481e72352877 831,836,841,851-853,855-858,877-878,889,921-923,982-994
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "59c03d5bb84bdecf665d57c42e8b6ad80f09896a",
+  "prompts": {},
+  "sessions": {
+    "s_414aed798d9860": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a6c-25dc-7f72-b789-2197b1efeb87",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    }
+  }
+}
