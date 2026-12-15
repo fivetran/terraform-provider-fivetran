@@ -1,0 +1,24 @@
+fivetran/framework/resources/connection_v2_enum_mock_test.go
+  s_e871781cab7e63::t_1234e19eaf5685 176-348
+fivetran/framework/resources/connection_v2_modify_plan.go
+  s_e871781cab7e63::t_abb3c7ea0983f2 135-141,176-185
+  s_e871781cab7e63::t_a3d7ebc8118268 186-187
+fivetran/framework/resources/connection_v2_validate.go
+  s_e871781cab7e63::t_abb3c7ea0983f2 276-279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7933be3c003d7d3944b0e5e7e3b15d9e8359996",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}

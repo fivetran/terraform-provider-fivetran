@@ -1,0 +1,21 @@
+fivetran/framework/core/config_projection_test.go
+  s_e871781cab7e63::t_9959e84677f60d 879-917
+fivetran/framework/core/config_projection.go
+  s_e871781cab7e63::t_9959e84677f60d 398-408,441-444
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f68c2b8129880313a000a71c9e2cef50cd049433",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}

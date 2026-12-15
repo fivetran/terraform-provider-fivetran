@@ -1,0 +1,21 @@
+fivetran/framework/resources/imported_config_fields.go
+  s_e871781cab7e63::t_cc654288d2e089 200-208
+fivetran/framework/resources/account_external_logging_v2_test.go
+  s_e871781cab7e63::t_5162647df92153 16,256-337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7dde87b568dd919e6565f3ce9cb954b10d330d0b",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}

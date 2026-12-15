@@ -1,0 +1,47 @@
+docs/resources/transformation.md
+  s_d459c4c72669b2::t_dbb7e99e78a32b 62-85,160
+fivetran/framework/datasources/transformation_test.go
+  s_d459c4c72669b2::t_6f78c950fc4d4a 63,119
+fivetran/framework/resources/transformation.go
+  s_d459c4c72669b2::t_2f520b8345f225 133-144,418-431
+  s_d459c4c72669b2::t_10af6271e6c8b4 432
+docs/data-sources/transformation.md
+  s_d459c4c72669b2::t_dbb7e99e78a32b 60
+fivetran/framework/resources/transformation_test.go
+  s_d459c4c72669b2::t_35169bdd31f39f 5,11-12,14,433,680-1016
+go.sum
+  s_d459c4c72669b2::t_b84e6e3ee4a6b4 32-33
+CHANGELOG.md
+  s_d459c4c72669b2::t_8f1d13a6b64df1 10-12
+fivetran/framework/datasources/transformations_test.go
+  s_d459c4c72669b2::t_bb8bd2fe7e3bdb 91,141,163
+docs/data-sources/transformations.md
+  s_d459c4c72669b2::t_dbb7e99e78a32b 66
+fivetran/framework/core/model/transformations.go
+  s_d459c4c72669b2::t_48dced1d1084da 128-133
+fivetran/framework/core/schema/transformation.go
+  s_d459c4c72669b2::t_2f520b8345f225 129-132,186-191
+templates/resources/transformation.md.tmpl
+  s_d459c4c72669b2::t_8f1d13a6b64df1 62-85
+fivetran/framework/core/model/transformation.go
+  s_d459c4c72669b2::t_2f520b8345f225 47,170-173
+  s_d459c4c72669b2::t_959cabfb5711cd 174-175
+go.mod
+  s_d459c4c72669b2::t_35dd98487cdee1 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1fd642e0385f4147df959eaee822cabc5038566e",
+  "prompts": {},
+  "sessions": {
+    "s_d459c4c72669b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "88fcdd53-b262-493d-b4b4-3d6e71a333d3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

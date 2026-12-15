@@ -1,0 +1,35 @@
+fivetran/framework/resources/connection_v2.go
+  s_e871781cab7e63::t_e89b995e9d125d 177,395,429,560,569,581,654-657,674-676,699-703,714
+fivetran/framework/core/model/connection_v2_schedule_internal_test.go
+  s_e871781cab7e63::t_8efa34d2cac1ad 14
+CHANGELOG.md
+  s_e871781cab7e63::t_8efa34d2cac1ad 12-13
+fivetran/framework/core/time_of_day_test.go
+  s_e871781cab7e63::t_e89b995e9d125d 33-47
+fivetran/framework/core/time_of_day.go
+  s_e871781cab7e63::t_e89b995e9d125d 3-6,36-46
+  s_e871781cab7e63::t_d5685739637c56 47
+docs/resources/connection_v2.md
+  s_e871781cab7e63::t_c37bbc8f75b20b 187-191
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_e871781cab7e63::t_6a3796caaf0dac 47-49,60-62,101-114,116-117,173-184,187,195,199-201,205,209-210,212-213,216,225,227,244,246,248,265,267-268,270,273,280,282-293,295,297-298,304,311-312,314-315,319-322,325,327,331,336-345,347-350
+fivetran/framework/core/schema/connection_v2.go
+  s_e871781cab7e63::t_98edbaa233abc3 411
+  s_e871781cab7e63::t_c37bbc8f75b20b 9,328-331,339,347-351,361-365,373,485
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f70f5645389f9df155e1721b3b6fa37b3fdbf6f2",
+  "prompts": {},
+  "sessions": {
+    "s_e871781cab7e63": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a46ca54-c4a0-49b9-a252-1029721d7387",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}

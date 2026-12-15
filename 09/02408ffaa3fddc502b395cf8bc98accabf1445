@@ -1,0 +1,25 @@
+fivetran/framework/datasources/external_secrets_manager_test.go
+  s_291436bdeda01b::t_b662291b2a9926 137-178
+fivetran/framework/resources/external_secrets_manager_test.go
+  s_291436bdeda01b::t_b662291b2a9926 370-403
+fivetran/framework/datasources/external_secrets_manager.go
+  s_291436bdeda01b::t_b662291b2a9926 54-66
+fivetran/framework/resources/external_secrets_manager.go
+  s_291436bdeda01b::t_b662291b2a9926 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0902408ffaa3fddc502b395cf8bc98accabf1445",
+  "prompts": {},
+  "sessions": {
+    "s_291436bdeda01b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14457602-c7f6-4652-afd3-cc307d650c28",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
