@@ -828,16 +828,17 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 
 	var storedFrequency int
 	var storedPauseAfterTrial bool
+	var storedScheduleType string
 	var postBodies []map[string]interface{}
 	var patchBodies []map[string]interface{}
 	var deleteHandler *mock.Handler
 
-	config := func(frequency string, pauseAfterTrial bool) string {
+	configWithScheduleType := func(frequency string, pauseAfterTrial bool, scheduleType string) string {
 		fields := `group_id = "group_id"
 			service = "` + service + `"
 			destination_schema_names = "FIVETRAN_NAMING"
 			config = { schema_prefix = "optional" }
-			schedule_type = "auto"
+			schedule_type = "` + scheduleType + `"
 			pause_after_trial = ` + map[bool]string{true: "true", false: "false"}[pauseAfterTrial]
 		if frequency != "" {
 			fields += "\n\t\t\tsync_frequency = " + frequency
@@ -847,7 +848,14 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			` + fields + `
 		}`
 	}
+	config := func(frequency string, pauseAfterTrial bool) string {
+		return configWithScheduleType(frequency, pauseAfterTrial, "auto")
+	}
 	connectionResponse := func() map[string]interface{} {
+		var responseFrequency interface{} = storedFrequency
+		if storedScheduleType == "manual" {
+			responseFrequency = nil
+		}
 		return map[string]interface{}{
 			"id":                       "connection_id",
 			"group_id":                 "group_id",
@@ -866,8 +874,8 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			},
 			"setup_tests":       []interface{}{},
 			"config":            map[string]interface{}{"schema_prefix": "optional"},
-			"sync_frequency":    storedFrequency,
-			"schedule_type":     "auto",
+			"sync_frequency":    responseFrequency,
+			"schedule_type":     storedScheduleType,
 			"pause_after_trial": storedPauseAfterTrial,
 			"daily_sync_time":   nil,
 		}
@@ -878,6 +886,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			tfmock.MockClient().Reset()
 			storedFrequency = 60
 			storedPauseAfterTrial = false
+			storedScheduleType = "auto"
 			postBodies = nil
 			patchBodies = nil
 			tfmock.MockClient().When(http.MethodGet, "/v1/metadata/connector-types/"+service).ThenCall(
@@ -908,6 +917,9 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 					}
 					if pauseAfterTrial, ok := body["pause_after_trial"].(bool); ok {
 						storedPauseAfterTrial = pauseAfterTrial
+					}
+					if scheduleType, ok := body["schedule_type"].(string); ok {
+						storedScheduleType = scheduleType
 					}
 					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
 				},
@@ -967,7 +979,20 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
 				),
 			},
-			{Config: config("", false), PlanOnly: true},
+			{
+				Config: configWithScheduleType("", false, "manual"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchBodies), 4)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[3], "sync_frequency")
+						tfmock.AssertKeyExistsAndHasValue(t, patchBodies[3], "schedule_type", "manual")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule_type", "manual"),
+					resource.TestCheckNoResourceAttr(name, "sync_frequency"),
+				),
+			},
+			{Config: configWithScheduleType("", false, "manual"), PlanOnly: true},
 		},
 	})
 }

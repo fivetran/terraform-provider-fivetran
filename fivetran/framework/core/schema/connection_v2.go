@@ -124,7 +124,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 			Computed:    true,
 			Description: "The connection sync frequency in minutes. Set to `0` for continuous sync on eligible connections with `schedule_type = \"auto\"` when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = \"manual\"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.Int64{
-				int64planmodifier.UseStateForUnknown(),
+				syncFrequencyUseStateForUnknown{},
 			},
 		},
 		"schedule_type": resourceSchema.StringAttribute{
@@ -427,6 +427,37 @@ func (timeOfDayOffsetPlanModifier) PlanModifyString(_ context.Context, req planm
 // while schedule_type stays the same: after a change, for example from TIME_OF_DAY to CRON, a stored
 // time_of_day no longer applies, so it stays unknown, isn't sent, and takes what the API returns.
 type scheduleFieldUseStateForUnknown struct{}
+
+// syncFrequencyUseStateForUnknown keeps the stored frequency while the schedule type stays the
+// same. A frequency does not apply to manual schedules, so when the configured type changes, an
+// omitted frequency must stay unknown and be refreshed from the API after the update.
+type syncFrequencyUseStateForUnknown struct{}
+
+func (syncFrequencyUseStateForUnknown) Description(context.Context) string {
+	return "Keeps the stored frequency while the schedule type is unchanged."
+}
+
+func (m syncFrequencyUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (syncFrequencyUseStateForUnknown) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if req.State.Raw.IsNull() || !req.PlanValue.IsUnknown() || req.ConfigValue.IsUnknown() {
+		return
+	}
+
+	var configuredType, storedType types.String
+	if d := req.Config.GetAttribute(ctx, path.Root("schedule_type"), &configuredType); d.HasError() {
+		return
+	}
+	if d := req.State.GetAttribute(ctx, path.Root("schedule_type"), &storedType); d.HasError() {
+		return
+	}
+
+	if configuredType.IsNull() || (!configuredType.IsUnknown() && configuredType.Equal(storedType)) {
+		resp.PlanValue = req.StateValue
+	}
+}
 
 func (scheduleFieldUseStateForUnknown) Description(context.Context) string {
 	return "Keeps the stored value while the schedule type is unchanged."
