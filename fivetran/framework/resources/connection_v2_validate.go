@@ -39,6 +39,10 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	validateDailySyncTime(data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	validateConnectionV2SecretsOverlap(configMap, secretsMap, path.Root("config"), configSecretsPath, &resp.Diagnostics)
 	validateConnectionV2SecretsOverlap(authMap, authSecretsMap, path.Root("auth"), authSecretsPath, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() || r.GetSkipPlanTimeValidation() {
@@ -49,7 +53,6 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 		return
 	}
 
-	validateDailySyncTime(data, &resp.Diagnostics)
 	if len(secretsMap) > 0 && data.ConfigSecretsVersion.IsNull() {
 		resp.Diagnostics.AddAttributeWarning(
 			path.Root("config_secrets_version"),

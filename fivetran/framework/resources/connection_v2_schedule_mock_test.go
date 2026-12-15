@@ -549,6 +549,137 @@ func TestConnectionV2ContinuousSyncMock(t *testing.T) {
 	})
 }
 
+func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
+	const service = "continuous_sync_daily_time_mock"
+	const name = "fivetran_connection_v2.test"
+
+	var storedFrequency int
+	var storedDailySyncTime string
+	var patchBody map[string]interface{}
+	var postHandler, patchHandler, deleteHandler *mock.Handler
+
+	config := func(frequency, dailySyncTime string) string {
+		dailyTimeField := ""
+		if dailySyncTime != "" {
+			dailyTimeField = `daily_sync_time = "` + dailySyncTime + `"`
+		}
+		return `resource "fivetran_connection_v2" "test" {
+			provider = fivetran-provider
+			group_id = "group_id"
+			service = "` + service + `"
+			destination_schema_names = "FIVETRAN_NAMING"
+			config = { schema_prefix = "scheduled" }
+			schedule_type = "auto"
+			sync_frequency = ` + frequency + `
+			` + dailyTimeField + `
+		}`
+	}
+	connectionResponse := func() map[string]interface{} {
+		var dailySyncTime interface{}
+		if storedDailySyncTime != "" {
+			dailySyncTime = storedDailySyncTime
+		}
+		return map[string]interface{}{
+			"id":                       "connection_id",
+			"group_id":                 "group_id",
+			"service":                  service,
+			"service_version":          1,
+			"schema":                   "scheduled",
+			"paused":                   true,
+			"destination_schema_names": "FIVETRAN_NAMING",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"sync_state":         "paused",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"setup_tests":     []interface{}{},
+			"config":          map[string]interface{}{"schema_prefix": "scheduled"},
+			"sync_frequency":  storedFrequency,
+			"schedule_type":   "auto",
+			"daily_sync_time": dailySyncTime,
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			storedFrequency = 1440
+			storedDailySyncTime = ""
+			patchBody = nil
+			tfmock.MockClient().When(http.MethodGet, "/v1/metadata/connector-types/"+service).ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					metadataResponse := `{"id":"` + service + `","name":"Continuous Sync Daily Time Mock","config":{"type":"object","properties":{"schema_prefix":{"type":"string"}}},"auth":{"type":"object","properties":{}}}`
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", tfmock.CreateMapFromJsonString(t, metadataResponse)), nil
+				},
+			)
+			tfmock.MockClient().When(http.MethodGet, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			postHandler = tfmock.MockClient().When(http.MethodPost, "/v1/connections").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					body := tfmock.RequestBodyToJson(t, req)
+					if body["sync_frequency"] != float64(1440) || body["daily_sync_time"] != "12:00" {
+						t.Errorf("POST body = %v, want frequency 1440 and daily_sync_time 12:00", body)
+					}
+					storedDailySyncTime = "12:00"
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", connectionResponse()), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					patchBody = tfmock.RequestBodyToJson(t, req)
+					if patchBody["sync_frequency"] != float64(0) {
+						t.Errorf("PATCH body = %v, want sync_frequency 0", patchBody)
+					}
+					if _, ok := patchBody["daily_sync_time"]; ok {
+						t.Errorf("PATCH body = %v, must omit daily_sync_time", patchBody)
+					}
+					storedFrequency = 0
+					storedDailySyncTime = ""
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			deleteHandler = tfmock.MockClient().When(http.MethodDelete, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", nil), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		CheckDestroy: func(s *terraform.State) error {
+			tfmock.AssertEqual(t, postHandler.Interactions, 1)
+			tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+			tfmock.AssertEqual(t, deleteHandler.Interactions, 1)
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config("1440", "12:00"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "sync_frequency", "1440"),
+					resource.TestCheckResourceAttr(name, "daily_sync_time", "12:00"),
+				),
+			},
+			{
+				Config: config("0", ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
+					resource.TestCheckNoResourceAttr(name, "daily_sync_time"),
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+						return nil
+					},
+				),
+			},
+		},
+	})
+}
+
 func TestConnectionV2ContinuousSyncComputedInputMock(t *testing.T) {
 	const service = "continuous_sync_computed_mock"
 	const sourceName = "fivetran_connection_v2.source"
@@ -806,8 +937,7 @@ func TestConnectionV2ContinuousSyncRejectedByAPIMock(t *testing.T) {
 			{PreConfig: func() { rejectionMessage = "Continuous sync is not supported for connections using Hybrid Deployment." }, Config: config("0"), ExpectError: regexp.MustCompile(`(?s)Continuous sync.*Hybrid Deployment`)},
 			{PreConfig: func() { rejectionMessage = "Continuous sync is not supported for connections with transformations." }, Config: config("0"), ExpectError: regexp.MustCompile(`(?s)Continuous sync.*transformations`)},
 			{
-				Config:   config("360"),
-				PlanOnly: true,
+				Config: config("360"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					func(s *terraform.State) error {
 						tfmock.AssertEqual(t, postHandler.Interactions, 6)

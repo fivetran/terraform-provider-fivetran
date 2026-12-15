@@ -148,7 +148,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 			Computed:    true,
 			Description: "Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.UseStateForUnknown(),
+				dailySyncTimeUseStateForUnknown{},
 			},
 		},
 		"connect_card_config": resourceSchema.SingleNestedAttribute{
@@ -432,6 +432,48 @@ type scheduleFieldUseStateForUnknown struct{}
 // same. A frequency does not apply to manual schedules, so when the configured type changes, an
 // omitted frequency must stay unknown and be refreshed from the API after the update.
 type syncFrequencyUseStateForUnknown struct{}
+
+// dailySyncTimeUseStateForUnknown keeps the stored time only when the frequency and schedule type
+// remain unchanged. A daily time does not apply to continuous sync or manual schedules.
+type dailySyncTimeUseStateForUnknown struct{}
+
+func (dailySyncTimeUseStateForUnknown) Description(context.Context) string {
+	return "Keeps the stored daily sync time while its frequency and schedule type are unchanged."
+}
+
+func (m dailySyncTimeUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (dailySyncTimeUseStateForUnknown) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.State.Raw.IsNull() || !req.PlanValue.IsUnknown() || req.ConfigValue.IsUnknown() {
+		return
+	}
+
+	var configuredFrequency, storedFrequency types.Int64
+	if diags := req.Config.GetAttribute(ctx, path.Root("sync_frequency"), &configuredFrequency); diags.HasError() {
+		return
+	}
+	if diags := req.State.GetAttribute(ctx, path.Root("sync_frequency"), &storedFrequency); diags.HasError() {
+		return
+	}
+	if configuredFrequency.IsUnknown() || (!configuredFrequency.IsNull() && !configuredFrequency.Equal(storedFrequency)) {
+		return
+	}
+
+	var configuredScheduleType, storedScheduleType types.String
+	if diags := req.Config.GetAttribute(ctx, path.Root("schedule_type"), &configuredScheduleType); diags.HasError() {
+		return
+	}
+	if diags := req.State.GetAttribute(ctx, path.Root("schedule_type"), &storedScheduleType); diags.HasError() {
+		return
+	}
+	if configuredScheduleType.IsUnknown() || (!configuredScheduleType.IsNull() && !configuredScheduleType.Equal(storedScheduleType)) {
+		return
+	}
+
+	resp.PlanValue = req.StateValue
+}
 
 func (syncFrequencyUseStateForUnknown) Description(context.Context) string {
 	return "Keeps the stored frequency while the schedule type is unchanged."

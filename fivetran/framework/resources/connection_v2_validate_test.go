@@ -613,6 +613,26 @@ func TestConnectionV2ValidateConfigRejectsContinuousSyncWithManualSchedule(t *te
 	assertNoDiagnostics(t, unknownFrequencyResponse.Diagnostics)
 }
 
+func TestConnectionV2ValidateConfigRejectsDailyTimeForContinuousSyncWhenPlanTimeValidationSkipped(t *testing.T) {
+	t.Parallel()
+
+	r := configuredConnectionV2ForValidation(t, true, &sync.Map{})
+	req := connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+		t,
+		types.Int64Value(0),
+		types.StringValue("auto"),
+		types.StringValue("12:00"),
+	)
+
+	var resp resource.ValidateConfigResponse
+	r.ValidateConfig(context.Background(), req, &resp)
+
+	assertErrorCount(t, resp.Diagnostics, 1)
+	if resp.Diagnostics[0].Summary() != "Invalid Daily Sync Time" {
+		t.Fatalf("unexpected diagnostic: %v", resp.Diagnostics[0])
+	}
+}
+
 func TestValidateDailySyncTimeRequiresFrequency1440(t *testing.T) {
 	t.Parallel()
 
@@ -896,6 +916,16 @@ func connectionV2ValidateConfigRequestWithSchedule(
 	syncFrequency types.Int64,
 	scheduleType types.String,
 ) resource.ValidateConfigRequest {
+	return connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+		t, syncFrequency, scheduleType, types.StringNull())
+}
+
+func connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+	t *testing.T,
+	syncFrequency types.Int64,
+	scheduleType types.String,
+	dailySyncTime types.String,
+) resource.ValidateConfigRequest {
 	t.Helper()
 	ctx := context.Background()
 	req := connectionV2ValidateConfigRequest(t, "google_ads", nil, nil)
@@ -907,6 +937,7 @@ func connectionV2ValidateConfigRequestWithSchedule(
 	}
 	data.SyncFrequency = syncFrequency
 	data.ScheduleType = scheduleType
+	data.DailySyncTime = dailySyncTime
 
 	var object types.Object
 	diags = tfsdk.ValueFrom(ctx, data, types.ObjectType{AttrTypes: model.ConnectionV2ResourceModelAttrTypes()}, &object)
