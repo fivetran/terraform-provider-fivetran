@@ -116,6 +116,10 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	validateConnectionV2ContinuousSyncSchedule(data.SyncFrequency, data.ScheduleType, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	meta, err := r.connectorMetadata(ctx, data.Service.ValueString())
 	if err != nil {
@@ -295,6 +299,10 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	var plan, state model.ConnectionV2ResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateConnectionV2ContinuousSyncSchedule(plan.SyncFrequency, plan.ScheduleType, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}

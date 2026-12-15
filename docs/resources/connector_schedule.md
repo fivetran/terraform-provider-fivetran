@@ -4,7 +4,7 @@ page_title: "Resource: fivetran_connector_schedule"
 
 # Resource: fivetran_connector_schedule
 
--This resource allows you to manage connectors schedule: pause/unpause connector, set daily_sync_time and sync_frequency.
+This resource manages an existing connector's schedule and pause settings. Set `sync_frequency = "0"` with `schedule_type = "auto"` to request continuous sync when it is enabled for an eligible connection. Manual schedules have no sync frequency; omit `sync_frequency` when `schedule_type = "manual"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting `sync_frequency` does not enable continuous sync.
 
 ## Example Usage
 
@@ -35,7 +35,7 @@ resource "fivetran_connector_schedule" "my_connector_schedule" {
 - `paused` (String) Specifies whether the connector is paused.
 - `schedule` (Block, Optional) Flexible sync schedule configuration. When set, takes precedence over `sync_frequency`. **Note:** This attribute is in **ALPHA** state. (see [below for nested schema](#nestedblock--schedule))
 - `schedule_type` (String) The connector schedule configuration type. Supported values: auto, manual.
-- `sync_frequency` (String) The connector sync frequency in minutes. Supported values: 1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440.
+- `sync_frequency` (String) The connector sync frequency in minutes. Supported values: 0, 1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440. Set to `"0"` for continuous sync on eligible automatically scheduled connections when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = "manual"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync.
 
 ### Read-Only
 

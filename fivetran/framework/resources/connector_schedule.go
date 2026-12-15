@@ -50,6 +50,10 @@ func (r *connectorSchedule) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	var connectionId = data.ConnectorId.ValueString()
 
@@ -190,6 +194,13 @@ func (r *connectorSchedule) Update(ctx context.Context, req resource.UpdateReque
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &plan, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	svc := r.GetClient().NewConnectionUpdate().
 		ConnectionID(state.ConnectorId.ValueString())

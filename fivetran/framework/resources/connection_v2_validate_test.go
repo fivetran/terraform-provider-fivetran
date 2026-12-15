@@ -577,6 +577,71 @@ func TestConnectionV2ValidateConfigSkipsWhenUnconfiguredAndUncached(t *testing.T
 	}
 }
 
+func TestConnectionV2ValidateConfigRejectsContinuousSyncWithManualSchedule(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := configuredConnectionV2ForValidation(t, true, &sync.Map{})
+
+	manualRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Value(0),
+		types.StringValue("manual"),
+	)
+	var manualResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, manualRequest, &manualResponse)
+	assertErrorCount(t, manualResponse.Diagnostics, 1)
+	if manualResponse.Diagnostics[0].Summary() != "Continuous Sync Requires Automatic Scheduling" {
+		t.Fatalf("unexpected diagnostic: %v", manualResponse.Diagnostics[0])
+	}
+
+	autoRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Value(0),
+		types.StringValue("auto"),
+	)
+	var autoResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, autoRequest, &autoResponse)
+	assertNoDiagnostics(t, autoResponse.Diagnostics)
+
+	unknownFrequencyRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Unknown(),
+		types.StringValue("manual"),
+	)
+	var unknownFrequencyResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, unknownFrequencyRequest, &unknownFrequencyResponse)
+	assertNoDiagnostics(t, unknownFrequencyResponse.Diagnostics)
+}
+
+func TestValidateDailySyncTimeRequiresFrequency1440(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		syncFrequency types.Int64
+		wantErrors    int
+	}{
+		{name: "zero frequency", syncFrequency: types.Int64Value(0), wantErrors: 1},
+		{name: "positive non-daily frequency", syncFrequency: types.Int64Value(60), wantErrors: 1},
+		{name: "daily frequency", syncFrequency: types.Int64Value(1440)},
+		{name: "unknown frequency is deferred", syncFrequency: types.Int64Unknown()},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			data := model.ConnectionV2ResourceModel{
+				SyncFrequency: tt.syncFrequency,
+				DailySyncTime: types.StringValue("12:00"),
+			}
+			var diags diag.Diagnostics
+			validateDailySyncTime(data, &diags)
+			assertErrorCount(t, diags, tt.wantErrors)
+		})
+	}
+}
+
 func TestConnectionV2ValidateConfigReportsUnexpectedMetadataCacheType(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -824,6 +889,36 @@ func connectionV2ValidateConfigRequestWithDynamic(t *testing.T, service types.St
 			Schema: fivetranSchema.ConnectionV2ResourceSchema(),
 		},
 	}
+}
+
+func connectionV2ValidateConfigRequestWithSchedule(
+	t *testing.T,
+	syncFrequency types.Int64,
+	scheduleType types.String,
+) resource.ValidateConfigRequest {
+	t.Helper()
+	ctx := context.Background()
+	req := connectionV2ValidateConfigRequest(t, "google_ads", nil, nil)
+
+	var data model.ConnectionV2ResourceModel
+	diags := req.Config.Get(ctx, &data)
+	if diags.HasError() {
+		t.Fatalf("reading validation config: %v", diags)
+	}
+	data.SyncFrequency = syncFrequency
+	data.ScheduleType = scheduleType
+
+	var object types.Object
+	diags = tfsdk.ValueFrom(ctx, data, types.ObjectType{AttrTypes: model.ConnectionV2ResourceModelAttrTypes()}, &object)
+	if diags.HasError() {
+		t.Fatalf("ValueFrom diagnostics: %v", diags)
+	}
+	raw, err := object.ToTerraformValue(ctx)
+	if err != nil {
+		t.Fatalf("converting config to Terraform value: %v", err)
+	}
+	req.Config.Raw = raw
+	return req
 }
 
 func assertNoDiagnostics(t *testing.T, diags diag.Diagnostics) {

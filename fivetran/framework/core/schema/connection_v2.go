@@ -122,7 +122,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"sync_frequency": resourceSchema.Int64Attribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
+			Description: "The connection sync frequency in minutes. Set to `0` for continuous sync on eligible connections with `schedule_type = \"auto\"` when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = \"manual\"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.Int64{
 				int64planmodifier.UseStateForUnknown(),
 			},

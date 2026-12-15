@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 var _ resource.ResourceWithValidateConfig = &connectionV2{}
@@ -20,6 +21,10 @@ var _ resource.ResourceWithValidateConfig = &connectionV2{}
 func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var data model.ConnectionV2ResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateConnectionV2ContinuousSyncSchedule(data.SyncFrequency, data.ScheduleType, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -82,6 +87,23 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	validateDynamicObject(secretsMap, &meta.Config, configSecretsPath, &resp.Diagnostics)
 	validateDynamicObjectWithoutEnums(authMap, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
 	validateDynamicObject(authSecretsMap, &meta.Auth, authSecretsPath, &resp.Diagnostics)
+}
+
+func validateConnectionV2ContinuousSyncSchedule(
+	syncFrequency types.Int64,
+	scheduleType types.String,
+	diags *diag.Diagnostics,
+) {
+	if syncFrequency.IsNull() || syncFrequency.IsUnknown() || syncFrequency.ValueInt64() != 0 ||
+		scheduleType.IsNull() || scheduleType.IsUnknown() || scheduleType.ValueString() != "manual" {
+		return
+	}
+
+	diags.AddAttributeError(
+		path.Root("sync_frequency"),
+		"Continuous Sync Requires Automatic Scheduling",
+		`sync_frequency = 0 requires schedule_type = "auto". Manual schedules have no sync frequency; omit sync_frequency to keep a manual schedule.`,
+	)
 }
 
 func validateDailySyncTime(data model.ConnectionV2ResourceModel, diags *diag.Diagnostics) {
