@@ -1,0 +1,21 @@
+go.mod
+  s_56a092956675af::t_12d310adaeba61 4
+go.sum
+  s_56a092956675af::t_e3a82278240f48 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f00bfcd429ae91c6c4bff612a97b90fe07db45d2",
+  "prompts": {},
+  "sessions": {
+    "s_56a092956675af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acdb6eb1-1d96-4548-a756-885b3be7e6cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
