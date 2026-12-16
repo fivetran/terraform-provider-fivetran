@@ -428,17 +428,15 @@ func (timeOfDayOffsetPlanModifier) PlanModifyString(_ context.Context, req planm
 // time_of_day no longer applies, so it stays unknown, isn't sent, and takes what the API returns.
 type scheduleFieldUseStateForUnknown struct{}
 
-// syncFrequencyUseStateForUnknown keeps the stored frequency while the schedule type stays the
-// same. A frequency does not apply to manual schedules, so when the configured type changes, an
-// omitted frequency must stay unknown and be refreshed from the API after the update.
+// syncFrequencyUseStateForUnknown keeps the stored frequency while the schedule stays the same.
 type syncFrequencyUseStateForUnknown struct{}
 
-// dailySyncTimeUseStateForUnknown keeps the stored time only when the frequency and schedule type
+// dailySyncTimeUseStateForUnknown keeps the stored time only when the frequency and schedule
 // remain unchanged. A daily time does not apply to continuous sync or manual schedules.
 type dailySyncTimeUseStateForUnknown struct{}
 
 func (dailySyncTimeUseStateForUnknown) Description(context.Context) string {
-	return "Keeps the stored daily sync time while its frequency and schedule type are unchanged."
+	return "Keeps the stored daily sync time while its frequency and schedule are unchanged."
 }
 
 func (m dailySyncTimeUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
@@ -446,7 +444,7 @@ func (m dailySyncTimeUseStateForUnknown) MarkdownDescription(ctx context.Context
 }
 
 func (dailySyncTimeUseStateForUnknown) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
-	if req.State.Raw.IsNull() || !req.PlanValue.IsUnknown() || req.ConfigValue.IsUnknown() {
+	if !keepStoredTopLevelScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
 		return
 	}
 
@@ -461,22 +459,11 @@ func (dailySyncTimeUseStateForUnknown) PlanModifyString(ctx context.Context, req
 		return
 	}
 
-	var configuredScheduleType, storedScheduleType types.String
-	if diags := req.Config.GetAttribute(ctx, path.Root("schedule_type"), &configuredScheduleType); diags.HasError() {
-		return
-	}
-	if diags := req.State.GetAttribute(ctx, path.Root("schedule_type"), &storedScheduleType); diags.HasError() {
-		return
-	}
-	if configuredScheduleType.IsUnknown() || (!configuredScheduleType.IsNull() && !configuredScheduleType.Equal(storedScheduleType)) {
-		return
-	}
-
 	resp.PlanValue = req.StateValue
 }
 
 func (syncFrequencyUseStateForUnknown) Description(context.Context) string {
-	return "Keeps the stored frequency while the schedule type is unchanged."
+	return "Keeps the stored frequency while the schedule is unchanged."
 }
 
 func (m syncFrequencyUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
@@ -484,21 +471,28 @@ func (m syncFrequencyUseStateForUnknown) MarkdownDescription(ctx context.Context
 }
 
 func (syncFrequencyUseStateForUnknown) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
-	if req.State.Raw.IsNull() || !req.PlanValue.IsUnknown() || req.ConfigValue.IsUnknown() {
-		return
-	}
-
-	var configuredType, storedType types.String
-	if d := req.Config.GetAttribute(ctx, path.Root("schedule_type"), &configuredType); d.HasError() {
-		return
-	}
-	if d := req.State.GetAttribute(ctx, path.Root("schedule_type"), &storedType); d.HasError() {
-		return
-	}
-
-	if configuredType.IsNull() || (!configuredType.IsUnknown() && configuredType.Equal(storedType)) {
+	if keepStoredTopLevelScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
 		resp.PlanValue = req.StateValue
 	}
+}
+
+// The API derives sync_frequency and daily_sync_time from the nested schedule. When it
+// changes, leave both unknown so the post-update read can supply the new values.
+func keepStoredTopLevelScheduleField(ctx context.Context, fieldPath path.Path, config tfsdk.Config, state tfsdk.State, planUnknown, configUnknown bool) bool {
+	if !keepStoredScheduleField(ctx, fieldPath, config, state, planUnknown, configUnknown) {
+		return false
+	}
+	var configured, stored types.Object
+	if d := config.GetAttribute(ctx, path.Root("schedule"), &configured); d.HasError() {
+		return false
+	}
+	if configured.IsNull() {
+		return true
+	}
+	if d := state.GetAttribute(ctx, path.Root("schedule"), &stored); d.HasError() {
+		return false
+	}
+	return configured.Equal(stored)
 }
 
 func (scheduleFieldUseStateForUnknown) Description(context.Context) string {

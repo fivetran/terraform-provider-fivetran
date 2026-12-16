@@ -555,14 +555,11 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 
 	var storedFrequency int
 	var storedDailySyncTime string
+	var storedSchedule map[string]interface{}
 	var patchBody map[string]interface{}
 	var postHandler, patchHandler, deleteHandler *mock.Handler
 
-	config := func(frequency, dailySyncTime string) string {
-		dailyTimeField := ""
-		if dailySyncTime != "" {
-			dailyTimeField = `daily_sync_time = "` + dailySyncTime + `"`
-		}
+	config := func(schedule string) string {
 		return `resource "fivetran_connection_v2" "test" {
 			provider = fivetran-provider
 			group_id = "group_id"
@@ -570,8 +567,7 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 			destination_schema_names = "FIVETRAN_NAMING"
 			config = { schema_prefix = "scheduled" }
 			schedule_type = "auto"
-			sync_frequency = ` + frequency + `
-			` + dailyTimeField + `
+			` + schedule + `
 		}`
 	}
 	connectionResponse := func() map[string]interface{} {
@@ -600,6 +596,7 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 			"sync_frequency":  storedFrequency,
 			"schedule_type":   "auto",
 			"daily_sync_time": dailySyncTime,
+			"schedule":        storedSchedule,
 		}
 	}
 
@@ -633,6 +630,18 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connection_id").ThenCall(
 				func(req *http.Request) (*http.Response, error) {
 					patchBody = tfmock.RequestBodyToJson(t, req)
+					storedSchedule, _ = patchBody["schedule"].(map[string]interface{})
+					if storedSchedule != nil {
+						tfmock.AssertKeyDoesNotExist(t, patchBody, "sync_frequency")
+						tfmock.AssertKeyDoesNotExist(t, patchBody, "daily_sync_time")
+						storedFrequency = 360
+						storedDailySyncTime = ""
+						if storedSchedule["schedule_type"] == "TIME_OF_DAY" {
+							storedFrequency = 1440
+							storedDailySyncTime = "09:00"
+						}
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+					}
 					if patchBody["sync_frequency"] != float64(0) {
 						t.Errorf("PATCH body = %v, want sync_frequency 0", patchBody)
 					}
@@ -653,20 +662,21 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
 		CheckDestroy: func(s *terraform.State) error {
 			tfmock.AssertEqual(t, postHandler.Interactions, 1)
-			tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+			tfmock.AssertEqual(t, patchHandler.Interactions, 3)
 			tfmock.AssertEqual(t, deleteHandler.Interactions, 1)
 			return nil
 		},
 		Steps: []resource.TestStep{
 			{
-				Config: config("1440", "12:00"),
+				Config: config(`sync_frequency = 1440
+				daily_sync_time = "12:00"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(name, "sync_frequency", "1440"),
 					resource.TestCheckResourceAttr(name, "daily_sync_time", "12:00"),
 				),
 			},
 			{
-				Config: config("0", ""),
+				Config: config(`sync_frequency = 0`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
 					resource.TestCheckNoResourceAttr(name, "daily_sync_time"),
@@ -674,6 +684,20 @@ func TestConnectionV2ContinuousSyncClearsDailySyncTimeMock(t *testing.T) {
 						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
 						return nil
 					},
+				),
+			},
+			{
+				Config: config(`schedule = { schedule_type = "INTERVAL", interval = 360 }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "sync_frequency", "360"),
+					resource.TestCheckNoResourceAttr(name, "daily_sync_time"),
+				),
+			},
+			{
+				Config: config(`schedule = { schedule_type = "TIME_OF_DAY", time_of_day = "09:00" }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "sync_frequency", "1440"),
+					resource.TestCheckResourceAttr(name, "daily_sync_time", "09:00"),
 				),
 			},
 		},
