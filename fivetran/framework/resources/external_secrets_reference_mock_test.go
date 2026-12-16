@@ -329,8 +329,33 @@ func TestResourceConnectionV2ExternalSecretsMock(t *testing.T) {
 				},
 			},
 			{
+				// Move back and remove a key in the same update: the API merges the keys, so the
+				// removed field is still cleared with a null in config.
+				Config: esm("esm_1", `    password = "prod/postgres/password-v2"`),
+				Check: func(s *terraform.State) error {
+					body := m.lastPatch(t, &patches)
+					tfmock.AssertKeyExistsAndHasValue(t, body, "external_secrets_manager_id", "esm_1")
+					tfmock.AssertEqual(t, body["external_secrets_keys_config"], map[string]interface{}{"password": "prod/postgres/password-v2"})
+					config := patchConfig(body)
+					tfmock.AssertEqual(t, len(config), 1)
+					tfmock.AssertKeyExistsAndHasValue(t, config, "tunnel_password", nil)
+					return nil
+				},
+			},
+			{
+				// Add the key back on the same External Secrets Manager.
+				Config: esm("esm_1", `    password = "prod/postgres/password-v2"
+    tunnel_password = "prod/postgres/tunnel"`),
+				Check: func(s *terraform.State) error {
+					body := m.lastPatch(t, &patches)
+					tfmock.AssertKeyDoesNotExist(t, body, "external_secrets_manager_id")
+					tfmock.AssertEqual(t, body["external_secrets_keys_config"], map[string]interface{}{"tunnel_password": "prod/postgres/tunnel"})
+					return nil
+				},
+			},
+			{
 				// Remove a key while external secrets stay on: the field is cleared with a null in config.
-				Config: esm("esm_2", `    password = "prod/postgres/password-v2"`),
+				Config: esm("esm_1", `    password = "prod/postgres/password-v2"`),
 				Check: func(s *terraform.State) error {
 					body := m.lastPatch(t, &patches)
 					tfmock.AssertKeyDoesNotExist(t, body, "external_secrets_keys_config")

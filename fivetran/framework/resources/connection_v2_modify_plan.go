@@ -107,8 +107,10 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	}
 
 	if !isCreate && !isRootReplacement {
+		// A wholly unknown config, auth or secrets attribute may hold the values, so defer to the API.
+		sectionsUnknown := secretsUnknown || authSecretsUnknown || isWhollyUnknown(plan.Config) || isWhollyUnknown(plan.Auth)
 		validateExternalSecretsTurnedOff(plan.ExternalSecretsManagerId, state.ExternalSecretsManagerId, state.ExternalSecretsKeysConfig,
-			[]map[string]interface{}{planConfig, secrets, planAuth, authSecrets}, secretsUnknown || authSecretsUnknown,
+			[]map[string]interface{}{planConfig, secrets, planAuth, authSecrets}, sectionsUnknown,
 			"config, config_secrets, auth or auth_secrets", &resp.Diagnostics)
 	}
 
@@ -134,7 +136,12 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 	requiredAuth := withMappedFields(mergeConnectionV2Secrets(planAuth, authSecrets), plan.ExternalSecretsKeysConfig)
 
 	// A wholly unknown secrets attribute may hold any required field, so defer that slot to the API.
+	// So may a wholly unknown external_secrets_keys_config, for both slots.
+	_, keysUnknown := externalSecretsKeys(plan.ExternalSecretsKeysConfig)
 	validateRequired := func() {
+		if keysUnknown {
+			return
+		}
 		if !secretsUnknown {
 			validateRequiredDynamicFields(requiredConfig, &meta.Config, path.Root("config"), &resp.Diagnostics, connectionWording)
 		}

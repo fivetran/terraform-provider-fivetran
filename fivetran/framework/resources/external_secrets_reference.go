@@ -238,6 +238,14 @@ func planExternalSecretsUpdate(planManagerId types.String, planKeysValue types.M
 		return update
 	}
 
+	// The API merges external_secrets_keys_config into the existing mapping, also when the
+	// External Secrets Manager changes, so a removed field is cleared either way.
+	for _, name := range sortedKeys(stateKeys) {
+		if _, ok := planKeys[name]; !ok {
+			update.cleared = append(update.cleared, name)
+		}
+	}
+
 	if !planManagerId.Equal(stateManagerId) {
 		update.changed = true
 		update.managerId = planManagerId.ValueString()
@@ -249,11 +257,6 @@ func planExternalSecretsUpdate(planManagerId types.String, planKeysValue types.M
 	for name, key := range planKeys {
 		if stateKey, ok := stateKeys[name]; !ok || stateKey != key {
 			update.keys[name] = key
-		}
-	}
-	for _, name := range sortedKeys(stateKeys) {
-		if _, ok := planKeys[name]; !ok {
-			update.cleared = append(update.cleared, name)
 		}
 	}
 	update.changed = len(update.keys) > 0 || len(update.cleared) > 0
@@ -290,6 +293,12 @@ func (u externalSecretsUpdate) applyToPatch(patch, values map[string]interface{}
 		}
 	}
 	return patch
+}
+
+// isWhollyUnknown reports that a dynamic attribute is unknown as a whole, so none of its fields
+// are known.
+func isWhollyUnknown(value types.Dynamic) bool {
+	return value.IsUnknown() || value.IsUnderlyingValueUnknown()
 }
 
 func sortedKeys[V any](values map[string]V) []string {
