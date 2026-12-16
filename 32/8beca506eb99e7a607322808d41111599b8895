@@ -1,0 +1,28 @@
+fivetran/framework/resources/connection_v2_modify_plan.go
+  s_56a092956675af::t_d82c7a2d0b405b 110-111,113,139-140,142-144
+fivetran/framework/resources/external_secrets_reference_mock_test.go
+  s_56a092956675af::t_9c4387e711df55 331-355,358
+fivetran/framework/resources/destination_v2_modify_plan.go
+  s_56a092956675af::t_d82c7a2d0b405b 79,98-99,101-106,108,115
+fivetran/framework/resources/external_secrets_reference.go
+  s_56a092956675af::t_d82c7a2d0b405b 241-248,298-301
+  s_56a092956675af::t_c15359930f7fb2 302-303
+fivetran/framework/resources/external_secrets_reference_test.go
+  s_56a092956675af::t_4bee57c1b4c55a 1-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "328beca506eb99e7a607322808d41111599b8895",
+  "prompts": {},
+  "sessions": {
+    "s_56a092956675af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acdb6eb1-1d96-4548-a756-885b3be7e6cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jovan Manojlovic <jovan.manojlovic@fivetran.com>"
+    }
+  }
+}
