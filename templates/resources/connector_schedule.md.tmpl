@@ -4,7 +4,7 @@ page_title: "Resource: fivetran_connector_schedule"
 
 # Resource: fivetran_connector_schedule
 
--This resource allows you to manage connectors schedule: pause/unpause connector, set daily_sync_time and sync_frequency.
+This resource manages an existing connector's schedule and pause settings. Set `sync_frequency = "0"` with `schedule_type = "auto"` to request continuous sync when it is enabled for an eligible connection. Manual schedules have no sync frequency; omit `sync_frequency` when `schedule_type = "manual"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting `sync_frequency` does not enable continuous sync.
 
 ## Example Usage
 

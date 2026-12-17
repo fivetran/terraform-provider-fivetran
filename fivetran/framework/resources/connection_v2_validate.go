@@ -23,6 +23,10 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	validateConnectionV2Schedule(data, data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	// Overlap is a local configuration error, independent of service metadata.
 	configMap, configDiags := core.DynamicToMapPreserveUnknown(ctx, data.Config)
@@ -44,7 +48,6 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 		return
 	}
 
-	validateDailySyncTime(data, &resp.Diagnostics)
 	if len(secretsMap) > 0 && data.ConfigSecretsVersion.IsNull() {
 		resp.Diagnostics.AddAttributeWarning(
 			path.Root("config_secrets_version"),
@@ -84,14 +87,97 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	validateDynamicObject(authSecretsMap, &meta.Auth, authSecretsPath, &resp.Diagnostics)
 }
 
-func validateDailySyncTime(data model.ConnectionV2ResourceModel, diags *diag.Diagnostics) {
-	if data.DailySyncTime.IsNull() || data.DailySyncTime.IsUnknown() || data.DailySyncTime.ValueString() == "" {
+func validateConnectionV2Schedule(configured, planned model.ConnectionV2ResourceModel, diags *diag.Diagnostics) {
+	validateDailySyncTime(configured, planned, diags)
+	if diags.HasError() {
 		return
 	}
-	if data.SyncFrequency.IsUnknown() {
+	validateConnectionV2ContinuousSyncSchedule(configured, planned, diags)
+}
+
+func validateConnectionV2ContinuousSyncSchedule(
+	configured, planned model.ConnectionV2ResourceModel,
+	diags *diag.Diagnostics,
+) {
+	// An omitted Optional+Computed frequency may be carried over from state. It does not
+	// represent a request to enable continuous sync, so validate it only when it is configured.
+	if configured.SyncFrequency.IsNull() {
 		return
 	}
-	if data.SyncFrequency.IsNull() || data.SyncFrequency.ValueInt64() != 1440 {
+
+	syncFrequency := configured.SyncFrequency
+	if syncFrequency.IsUnknown() {
+		syncFrequency = planned.SyncFrequency
+	}
+	if syncFrequency.IsNull() || syncFrequency.IsUnknown() || syncFrequency.ValueInt64() != 0 {
+		return
+	}
+
+	scheduleType := configured.ScheduleType
+	if scheduleType.IsNull() || scheduleType.IsUnknown() {
+		scheduleType = planned.ScheduleType
+	}
+	if !scheduleType.IsNull() && !scheduleType.IsUnknown() && scheduleType.ValueString() == "manual" {
+		diags.AddAttributeError(
+			path.Root("sync_frequency"),
+			"Continuous Sync Requires Automatic Scheduling",
+			`sync_frequency = 0 requires schedule_type = "auto". Manual schedules have no sync frequency; omit sync_frequency to keep a manual schedule.`,
+		)
+		return
+	}
+
+	schedule := configured.Schedule
+	if schedule.IsUnknown() {
+		schedule = planned.Schedule
+	}
+	hasSchedule := !schedule.IsNull() && !schedule.IsUnknown()
+
+	dailySyncTime := configured.DailySyncTime
+	if dailySyncTime.IsUnknown() {
+		dailySyncTime = planned.DailySyncTime
+	}
+	hasDailySyncTime := !dailySyncTime.IsNull() && !dailySyncTime.IsUnknown()
+	if !hasSchedule && !hasDailySyncTime {
+		return
+	}
+
+	diags.AddAttributeError(
+		path.Root("sync_frequency"),
+		"Invalid Continuous Sync Schedule",
+		`sync_frequency = 0 cannot be combined with schedule or daily_sync_time. Remove the other scheduling field to request continuous sync.`,
+	)
+}
+
+func validateDailySyncTime(configured, planned model.ConnectionV2ResourceModel, diags *diag.Diagnostics) {
+	dailySyncTime := configured.DailySyncTime
+	if dailySyncTime.IsNull() {
+		// The plan may contain a configured value resolved from an expression. A null
+		// configuration, however, means an inherited daily time must not be validated.
+		return
+	}
+	if dailySyncTime.IsUnknown() {
+		dailySyncTime = planned.DailySyncTime
+	}
+	if dailySyncTime.IsNull() || dailySyncTime.IsUnknown() {
+		return
+	}
+	if dailySyncTime.ValueString() == "" {
+		diags.AddAttributeError(
+			path.Root("daily_sync_time"),
+			"Invalid Daily Sync Time",
+			"daily_sync_time cannot be empty. Omit the attribute or set a valid time when sync_frequency is 1440.",
+		)
+		return
+	}
+
+	syncFrequency := configured.SyncFrequency
+	if syncFrequency.IsNull() || syncFrequency.IsUnknown() {
+		syncFrequency = planned.SyncFrequency
+	}
+	if syncFrequency.IsUnknown() {
+		return
+	}
+	if syncFrequency.IsNull() || syncFrequency.ValueInt64() != 1440 {
 		diags.AddAttributeError(
 			path.Root("daily_sync_time"),
 			"Invalid Daily Sync Time",

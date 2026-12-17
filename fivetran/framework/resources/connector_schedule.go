@@ -50,6 +50,10 @@ func (r *connectorSchedule) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &data, nil, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	var connectionId = data.ConnectorId.ValueString()
 
@@ -92,6 +96,47 @@ func (r *connectorSchedule) Create(ctx context.Context, req resource.CreateReque
 		}
 
 		connectionId = list.Data.Items[0].ID
+	}
+
+	var configured model.ConnectorSchedule
+	resp.Diagnostics.Append(req.Config.Get(ctx, &configured)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	configuredFrequency := configured.SyncFrequency
+	if configuredFrequency.IsUnknown() {
+		configuredFrequency = data.SyncFrequency
+	}
+	configuredScheduleType := configured.ScheduleType
+	if configuredScheduleType.IsUnknown() {
+		configuredScheduleType = data.ScheduleType
+	}
+	if !configuredFrequency.IsNull() && !configuredFrequency.IsUnknown() &&
+		configuredFrequency.ValueString() == "0" &&
+		(configuredScheduleType.IsNull() || configuredScheduleType.IsUnknown()) {
+		connectionResponse, err := r.GetClient().NewConnectionDetails().ConnectionID(connectionId).DoCustom(ctx)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Unable to Validate Continuous Sync Schedule.",
+				fmt.Sprintf("Could not determine the existing connection schedule type before requesting continuous sync; set schedule_type = \"auto\" to explicitly switch to automatic scheduling. %v; code: %v; message: %v", err, connectionResponse.Code, connectionResponse.Message),
+			)
+			return
+		}
+
+		switch connectionResponse.Data.ScheduleType {
+		case "manual":
+			addManualContinuousSyncDiagnostic(&resp.Diagnostics)
+			return
+		case "auto":
+			// The existing automatic schedule can be changed to continuous sync.
+		default:
+			resp.Diagnostics.AddError(
+				"Unable to Validate Continuous Sync Schedule.",
+				fmt.Sprintf("The existing connection returned an unrecognized schedule_type %q. Set schedule_type = \"auto\" explicitly to request continuous sync.", connectionResponse.Data.ScheduleType),
+			)
+			return
+		}
 	}
 
 	svc := r.GetClient().NewConnectionUpdate().
@@ -190,6 +235,13 @@ func (r *connectorSchedule) Update(ctx context.Context, req resource.UpdateReque
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &plan, &state, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	svc := r.GetClient().NewConnectionUpdate().
 		ConnectionID(state.ConnectorId.ValueString())

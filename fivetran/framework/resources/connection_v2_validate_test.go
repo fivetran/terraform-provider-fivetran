@@ -577,6 +577,163 @@ func TestConnectionV2ValidateConfigSkipsWhenUnconfiguredAndUncached(t *testing.T
 	}
 }
 
+func TestConnectionV2ValidateConfigRejectsContinuousSyncWithManualSchedule(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := configuredConnectionV2ForValidation(t, true, &sync.Map{})
+
+	manualRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Value(0),
+		types.StringValue("manual"),
+	)
+	var manualResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, manualRequest, &manualResponse)
+	assertErrorCount(t, manualResponse.Diagnostics, 1)
+	if manualResponse.Diagnostics[0].Summary() != "Continuous Sync Requires Automatic Scheduling" {
+		t.Fatalf("unexpected diagnostic: %v", manualResponse.Diagnostics[0])
+	}
+
+	autoRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Value(0),
+		types.StringValue("auto"),
+	)
+	var autoResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, autoRequest, &autoResponse)
+	assertNoDiagnostics(t, autoResponse.Diagnostics)
+
+	unknownFrequencyRequest := connectionV2ValidateConfigRequestWithSchedule(
+		t,
+		types.Int64Unknown(),
+		types.StringValue("manual"),
+	)
+	var unknownFrequencyResponse resource.ValidateConfigResponse
+	r.ValidateConfig(ctx, unknownFrequencyRequest, &unknownFrequencyResponse)
+	assertNoDiagnostics(t, unknownFrequencyResponse.Diagnostics)
+}
+
+func TestConnectionV2ValidateConfigRejectsDailyTimeForContinuousSyncWhenPlanTimeValidationSkipped(t *testing.T) {
+	t.Parallel()
+
+	r := configuredConnectionV2ForValidation(t, true, &sync.Map{})
+	req := connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+		t,
+		types.Int64Value(0),
+		types.StringValue("auto"),
+		types.StringValue("12:00"),
+	)
+
+	var resp resource.ValidateConfigResponse
+	r.ValidateConfig(context.Background(), req, &resp)
+
+	assertErrorCount(t, resp.Diagnostics, 1)
+	if resp.Diagnostics[0].Summary() != "Invalid Daily Sync Time" {
+		t.Fatalf("unexpected diagnostic: %v", resp.Diagnostics[0])
+	}
+}
+
+func TestValidateDailySyncTimeRequiresFrequency1440(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		syncFrequency types.Int64
+		wantErrors    int
+	}{
+		{name: "zero frequency", syncFrequency: types.Int64Value(0), wantErrors: 1},
+		{name: "positive non-daily frequency", syncFrequency: types.Int64Value(60), wantErrors: 1},
+		{name: "daily frequency", syncFrequency: types.Int64Value(1440)},
+		{name: "unknown frequency is deferred", syncFrequency: types.Int64Unknown()},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			data := model.ConnectionV2ResourceModel{
+				SyncFrequency: tt.syncFrequency,
+				DailySyncTime: types.StringValue("12:00"),
+			}
+			var diags diag.Diagnostics
+			validateDailySyncTime(data, data, &diags)
+			assertErrorCount(t, diags, tt.wantErrors)
+		})
+	}
+}
+
+func TestValidateDailySyncTimeRejectsExplicitEmptyAndDefersUnknown(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		configuredTime types.String
+		plannedTime    types.String
+		syncFrequency  types.Int64
+		wantErrors     int
+	}{
+		{name: "empty with continuous frequency", configuredTime: types.StringValue(""), syncFrequency: types.Int64Value(0), wantErrors: 1},
+		{name: "empty with daily frequency", configuredTime: types.StringValue(""), syncFrequency: types.Int64Value(1440), wantErrors: 1},
+		{name: "valid daily time", configuredTime: types.StringValue("12:00"), syncFrequency: types.Int64Value(1440)},
+		{name: "omitted configuration ignores inherited empty value", configuredTime: types.StringNull(), plannedTime: types.StringValue(""), syncFrequency: types.Int64Value(1440)},
+		{name: "unknown expression resolves empty", configuredTime: types.StringUnknown(), plannedTime: types.StringValue(""), syncFrequency: types.Int64Value(1440), wantErrors: 1},
+		{name: "unknown expression remains unknown", configuredTime: types.StringUnknown(), plannedTime: types.StringUnknown(), syncFrequency: types.Int64Value(1440)},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			configured := model.ConnectionV2ResourceModel{SyncFrequency: tt.syncFrequency, DailySyncTime: tt.configuredTime}
+			planned := model.ConnectionV2ResourceModel{SyncFrequency: tt.syncFrequency, DailySyncTime: tt.plannedTime}
+			var diags diag.Diagnostics
+			validateDailySyncTime(configured, planned, &diags)
+			assertErrorCount(t, diags, tt.wantErrors)
+		})
+	}
+}
+
+func TestConnectionV2ScheduleValidationIgnoresInheritedValues(t *testing.T) {
+	t.Parallel()
+
+	configured := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Null(),
+		ScheduleType:  types.StringNull(),
+		DailySyncTime: types.StringNull(),
+	}
+	planned := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Value(0),
+		ScheduleType:  types.StringValue("manual"),
+		DailySyncTime: types.StringValue("03:00"),
+	}
+
+	var diags diag.Diagnostics
+	validateConnectionV2Schedule(configured, planned, &diags)
+	assertNoDiagnostics(t, diags)
+}
+
+func TestConnectionV2ScheduleValidationChecksResolvedConfiguredValues(t *testing.T) {
+	t.Parallel()
+
+	configured := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Unknown(),
+		ScheduleType:  types.StringNull(),
+		DailySyncTime: types.StringValue("12:00"),
+	}
+	planned := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Value(0),
+		ScheduleType:  types.StringValue("auto"),
+		DailySyncTime: types.StringValue("12:00"),
+	}
+
+	var diags diag.Diagnostics
+	validateConnectionV2Schedule(configured, planned, &diags)
+	assertErrorCount(t, diags, 1)
+	if diags[0].Summary() != "Invalid Daily Sync Time" {
+		t.Fatalf("unexpected diagnostic: %v", diags[0])
+	}
+}
+
 func TestConnectionV2ValidateConfigReportsUnexpectedMetadataCacheType(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -824,6 +981,47 @@ func connectionV2ValidateConfigRequestWithDynamic(t *testing.T, service types.St
 			Schema: fivetranSchema.ConnectionV2ResourceSchema(),
 		},
 	}
+}
+
+func connectionV2ValidateConfigRequestWithSchedule(
+	t *testing.T,
+	syncFrequency types.Int64,
+	scheduleType types.String,
+) resource.ValidateConfigRequest {
+	return connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+		t, syncFrequency, scheduleType, types.StringNull())
+}
+
+func connectionV2ValidateConfigRequestWithScheduleAndDailySyncTime(
+	t *testing.T,
+	syncFrequency types.Int64,
+	scheduleType types.String,
+	dailySyncTime types.String,
+) resource.ValidateConfigRequest {
+	t.Helper()
+	ctx := context.Background()
+	req := connectionV2ValidateConfigRequest(t, "google_ads", nil, nil)
+
+	var data model.ConnectionV2ResourceModel
+	diags := req.Config.Get(ctx, &data)
+	if diags.HasError() {
+		t.Fatalf("reading validation config: %v", diags)
+	}
+	data.SyncFrequency = syncFrequency
+	data.ScheduleType = scheduleType
+	data.DailySyncTime = dailySyncTime
+
+	var object types.Object
+	diags = tfsdk.ValueFrom(ctx, data, types.ObjectType{AttrTypes: model.ConnectionV2ResourceModelAttrTypes()}, &object)
+	if diags.HasError() {
+		t.Fatalf("ValueFrom diagnostics: %v", diags)
+	}
+	raw, err := object.ToTerraformValue(ctx)
+	if err != nil {
+		t.Fatalf("converting config to Terraform value: %v", err)
+	}
+	req.Config.Raw = raw
+	return req
 }
 
 func assertNoDiagnostics(t *testing.T, diags diag.Diagnostics) {

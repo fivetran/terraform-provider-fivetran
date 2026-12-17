@@ -57,7 +57,7 @@ func readScheduleFromResponse(s *connections.ConnectorSchedule, existing types.O
 	}
 
 	if s.TimeOfDay != nil {
-		vals["time_of_day"] = normaliseTimeOfDay(*s.TimeOfDay, existing.Attributes()["time_of_day"]) 
+		vals["time_of_day"] = normaliseTimeOfDay(*s.TimeOfDay, existing.Attributes()["time_of_day"])
 	} else {
 		vals["time_of_day"] = types.StringNull()
 	}
@@ -107,6 +107,8 @@ func (d *ConnectorSchedule) ReadFromResponse(response connections.DetailsWithCus
 
 	if response.Data.SyncFrequency != nil && *response.Data.SyncFrequency == 1440 {
 		d.DailySyncTime = types.StringValue(response.Data.DailySyncTime)
+	} else if response.Data.SyncFrequency != nil && *response.Data.SyncFrequency == 0 {
+		d.DailySyncTime = types.StringNull()
 	} else if d.DailySyncTime.IsUnknown() {
 		d.DailySyncTime = types.StringNull()
 	}
@@ -124,6 +126,8 @@ func (d *ConnectorSchedule) ReadFromUpdateResponse(response connections.DetailsW
 
 	if response.Data.SyncFrequency != nil && *response.Data.SyncFrequency == 1440 {
 		d.DailySyncTime = types.StringValue(response.Data.DailySyncTime)
+	} else if response.Data.SyncFrequency != nil && *response.Data.SyncFrequency == 0 {
+		d.DailySyncTime = types.StringNull()
 	} else if d.DailySyncTime.IsUnknown() {
 		d.DailySyncTime = types.StringNull()
 	}

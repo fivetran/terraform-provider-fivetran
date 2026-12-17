@@ -8,6 +8,8 @@ page_title: "Resource: fivetran_connection_v2"
 
 Manages a Fivetran connection. Unlike `fivetran_connector`/`fivetran_connection`, `config` and `auth` are provided as dynamic, service-specific objects: their accepted fields, types, and required/readonly/immutable rules are resolved from connector metadata at plan time rather than from a fixed schema. This means the same resource works across services (e.g. `s3`, `postgres`, `fivetran_log`) without a per-service Terraform schema.
 
+Set `sync_frequency = 0` with `schedule_type = "auto"` to request continuous sync when it is enabled for an eligible connection. Manual schedules have no sync frequency; omit `sync_frequency` when `schedule_type = "manual"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting `sync_frequency` does not enable continuous sync.
+
 Plan-time checks fetch the connector metadata (`GET /v1/metadata/connector-types/{service}`). This request doesn't need account-level read permission, so an API key scoped to a group or a connection can plan the resource. If the request fails, the plan fails; set the provider `skip_plan_time_validation = true` only to bypass these checks temporarily.
 
 For detailed information about the required `config` and `auth` fields for each service type, see the [Fivetran API documentation](https://registry.terraform.io/providers/fivetran/fivetran/latest/docs/resources/connection_v2).
@@ -170,7 +172,7 @@ resource "fivetran_connection_v2" "connection" {
 - `run_setup_tests` (Boolean) Whether to run setup tests when creating or updating the connection.
 - `schedule` (Attributes) The connection schedule configuration. This is the recommended way to set the schedule. It can't be set together with `sync_frequency` or `daily_sync_time`, because both would set the schedule in the same update. (see [below for nested schema](#nestedatt--schedule))
 - `schedule_type` (String) The connection schedule configuration type. Supported values: `auto`, `manual`.
-- `sync_frequency` (Number) The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.
+- `sync_frequency` (Number) The connection sync frequency in minutes. Set to `0` for continuous sync on eligible connections with `schedule_type = "auto"` when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = "manual"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync. Can't be set together with `schedule`, which is the recommended way to set the schedule.
 - `trust_certificates` (Boolean) Whether Fivetran should trust certificates automatically.
 - `trust_fingerprints` (Boolean) Whether Fivetran should trust SSH fingerprints automatically.
 

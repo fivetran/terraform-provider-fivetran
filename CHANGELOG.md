@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.58...HEAD)
 
 ### Added
+- `fivetran_connection_v2` and `fivetran_connector_schedule`: support `sync_frequency = 0` for eligible automatically scheduled connections. Manual schedules still omit `sync_frequency`.
 - `fivetran_transformation`: new `transformation_config` attribute `schema_name` for QUICKSTART transformations. It sets the base schema name for the models: staging and intermediate models are written to `<schema_name>_staging`, and output models to `<schema_name>_reports`. If it isn't set, Fivetran uses a default name, which is stored in state without a plan diff. Changing it updates the transformation in place and triggers a full refresh of all models. Removing it from the configuration keeps the current name; it doesn't reset it to the default. Setting it on a DBT_CORE transformation is an error. The `fivetran_transformation` and `fivetran_transformations` data sources return it.
 - New connection services supported in `fivetran_connector`: `amazon_appstore_reporting`, `cursor`, `fireworks_ai`, `five9`, `google_cloud_billing`, `odoo_synconics`, `openai_ads_reports`, `sierra`, `threads`.
 - `fivetran_connector`: new `config` fields from the latest OpenAPI schema:
@@ -105,6 +106,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ssh_algorithm`: 20 services, including `aurora_postgres_warehouse`, `aurora_warehouse`, `azure_postgres_warehouse`, `azure_sql_data_warehouse`
   - `table_type`: `snowflake`
   - `vacuum_day`: `databricks`
+
+### Fixed
+- `fivetran_connection_v2` and `fivetran_connector_schedule`: reject continuous sync with manual scheduling or conflicting schedule and daily sync time settings.
 
 ## [v1.9.58](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...v1.9.58) - 2026-12-02
 

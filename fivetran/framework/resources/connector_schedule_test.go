@@ -2,8 +2,11 @@ package resources_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/fivetran/go-fivetran/tests/mock"
@@ -229,6 +232,582 @@ func TestResourceConnectorScheduleMock(t *testing.T) {
 			},
 		},
 	)
+}
+
+func TestResourceConnectorScheduleContinuousSyncMock(t *testing.T) {
+	const name = "fivetran_connector_schedule.test_connector_schedule"
+
+	var storedFrequency int
+	var storedDailySyncTime string
+	var storedPaused bool
+	var patchBodies []map[string]interface{}
+	var patchHandler *mock.Handler
+
+	config := func(frequency, dailySyncTime, paused string) string {
+		fields := `
+			connector_id = "connector_id"
+			sync_frequency = "` + frequency + `"
+			schedule_type = "auto"
+			paused = "` + paused + `"
+			pause_after_trial = "false"`
+		if dailySyncTime != "" {
+			fields += `
+			daily_sync_time = "` + dailySyncTime + `"`
+		}
+		return `resource "fivetran_connector_schedule" "test_connector_schedule" {
+			provider = fivetran-provider` + fields + `
+		}`
+	}
+	connectionResponse := func() map[string]interface{} {
+		response := map[string]interface{}{
+			"id":              "connector_id",
+			"group_id":        "group_id",
+			"service":         "service_type",
+			"service_version": 0,
+			"schema":          "schema_name",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"schema_status":      "ready",
+				"sync_state":         "scheduled",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"config":                 map[string]interface{}{},
+			"data_delay_sensitivity": "NORMAL",
+			"data_delay_threshold":   0,
+			"paused":                 storedPaused,
+			"pause_after_trial":      false,
+			"sync_frequency":         storedFrequency,
+			"schedule_type":          "auto",
+		}
+		if storedFrequency == 1440 {
+			response["daily_sync_time"] = storedDailySyncTime
+		}
+		return response
+	}
+	assertRequestFrequency := func(body map[string]interface{}, expected float64) {
+		value, ok := body["sync_frequency"]
+		if !ok {
+			t.Errorf("request body %v is missing sync_frequency", body)
+			return
+		}
+		frequency, ok := value.(float64)
+		if !ok {
+			t.Errorf("sync_frequency has type %T, want JSON number", value)
+			return
+		}
+		if frequency != expected {
+			t.Errorf("sync_frequency = %v, want %v", frequency, expected)
+		}
+	}
+	preCheck := func() {
+		tfmock.MockClient().Reset()
+		storedFrequency = 60
+		storedDailySyncTime = ""
+		storedPaused = false
+		patchBodies = nil
+		tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+			},
+		)
+		patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connector_id").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				body := tfmock.RequestBodyToJson(t, req)
+				patchBodies = append(patchBodies, body)
+				if value, ok := body["sync_frequency"]; ok {
+					frequency, isNumber := value.(float64)
+					if !isNumber {
+						t.Errorf("sync_frequency has type %T, want JSON number", value)
+					} else {
+						storedFrequency = int(frequency)
+					}
+				}
+				if value, ok := body["daily_sync_time"]; ok {
+					storedDailySyncTime = value.(string)
+				}
+				if storedFrequency != 1440 {
+					storedDailySyncTime = ""
+				}
+				if paused, ok := body["paused"]; ok {
+					storedPaused = paused.(bool)
+				}
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+			},
+		)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 preCheck,
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("1440", "12:00", "false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+						assertRequestFrequency(patchBodies[0], 1440)
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "id", "connector_id"),
+					resource.TestCheckResourceAttr(name, "sync_frequency", "1440"),
+					resource.TestCheckResourceAttr(name, "daily_sync_time", "12:00"),
+				),
+			},
+			{
+				Config: config("0", "", "false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 2)
+						assertRequestFrequency(patchBodies[1], 0)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[1], "daily_sync_time")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "id", "connector_id"),
+					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
+					resource.TestCheckNoResourceAttr(name, "daily_sync_time"),
+				),
+			},
+			{
+				Config: config("60", "", "false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 3)
+						assertRequestFrequency(patchBodies[2], 60)
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "id", "connector_id"),
+					resource.TestCheckResourceAttr(name, "sync_frequency", "60"),
+				),
+			},
+			{
+				Config: config("0", "", "false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 4)
+						assertRequestFrequency(patchBodies[3], 0)
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "id", "connector_id"),
+					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
+				),
+			},
+			{
+				Config:   config("0", "", "false"),
+				PlanOnly: true,
+			},
+			{
+				Config: config("0", "", "true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 5)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[4], "sync_frequency")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
+				),
+			},
+		},
+	})
+}
+
+func TestResourceConnectorScheduleContinuousSyncValidation(t *testing.T) {
+	config := func(schedule, frequency, dailySyncTime string) string {
+		fields := `connector_id = "connector_id"
+			sync_frequency = "` + frequency + `"
+			schedule_type = "auto"`
+		if dailySyncTime != "" {
+			fields += `
+			daily_sync_time = "` + dailySyncTime + `"`
+		}
+		if schedule != "" {
+			fields += `
+			schedule {
+				schedule_type = "INTERVAL"
+				interval = 60
+			}`
+		}
+		return `resource "fivetran_connector_schedule" "test_connector_schedule" {
+			provider = fivetran-provider
+			` + fields + `
+		}`
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tfmock.MockClient().Reset() },
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config("schedule", "0", ""), PlanOnly: true, ExpectError: regexp.MustCompile(`(?s)sync_frequency.*schedule`)},
+			{Config: config("", "0", "12:00"), PlanOnly: true, ExpectError: regexp.MustCompile(`(?s)sync_frequency.*daily_sync_time`)},
+			{Config: strings.Replace(config("", "0", ""), `schedule_type = "auto"`, `schedule_type = "manual"`, 1), PlanOnly: true, ExpectError: regexp.MustCompile(`(?s)sync_frequency.*requires schedule_type = "auto"`)},
+			{Config: config("", "-1", ""), PlanOnly: true, ExpectError: regexp.MustCompile(`(?s)sync_frequency.*one of`)},
+			{Config: config("", "7", ""), PlanOnly: true, ExpectError: regexp.MustCompile(`(?s)sync_frequency.*one of`)},
+		},
+	})
+}
+
+func TestResourceConnectorScheduleRejectsContinuousSyncWithStoredManualTypeMock(t *testing.T) {
+	var storedScheduleType string
+	var storedFrequency interface{}
+	var patchBodies []map[string]interface{}
+	var patchHandler *mock.Handler
+
+	connectionResponse := func() map[string]interface{} {
+		return map[string]interface{}{
+			"id":              "connector_id",
+			"group_id":        "group_id",
+			"service":         "service_type",
+			"service_version": 1,
+			"schema":          "schema_name",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"schema_status":      "ready",
+				"sync_state":         "scheduled",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"config":                 map[string]interface{}{},
+			"data_delay_sensitivity": "NORMAL",
+			"data_delay_threshold":   0,
+			"paused":                 false,
+			"pause_after_trial":      false,
+			"sync_frequency":         storedFrequency,
+			"schedule_type":          storedScheduleType,
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			storedScheduleType = "manual"
+			storedFrequency = nil
+			patchBodies = nil
+			tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					body := tfmock.RequestBodyToJson(t, req)
+					patchBodies = append(patchBodies, body)
+					if frequency, ok := body["sync_frequency"]; ok && frequency == float64(0) {
+						t.Errorf("unexpected continuous-sync PATCH for a manual schedule: %v", body)
+					}
+					if scheduleType, ok := body["schedule_type"].(string); ok {
+						storedScheduleType = scheduleType
+					}
+					if frequency, ok := body["sync_frequency"]; ok {
+						storedFrequency = frequency
+					}
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `resource "fivetran_connector_schedule" "test_connector_schedule" {
+					provider = fivetran-provider
+					connector_id = "connector_id"
+					schedule_type = "manual"
+				}`,
+				Check: func(s *terraform.State) error {
+					tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+					return nil
+				},
+			},
+			{
+				Config: `resource "fivetran_connector_schedule" "test_connector_schedule" {
+					provider = fivetran-provider
+					connector_id = "connector_id"
+					sync_frequency = "0"
+				}`,
+				ExpectError: regexp.MustCompile(`Continuous Sync Requires Automatic Scheduling`),
+			},
+		},
+	})
+}
+
+func TestResourceConnectorScheduleOptionalFrequencyDoesNotSendZeroMock(t *testing.T) {
+	const name = "fivetran_connector_schedule.test_connector_schedule"
+
+	var storedPaused bool
+	var patchBodies []map[string]interface{}
+	var patchHandler *mock.Handler
+
+	config := func(includeNullFrequency bool, paused string) string {
+		fields := `connector_id = "connector_id"
+			schedule_type = "auto"
+			paused = "` + paused + `"`
+		if includeNullFrequency {
+			fields += `
+			sync_frequency = null`
+		}
+		return `resource "fivetran_connector_schedule" "test_connector_schedule" {
+			provider = fivetran-provider
+			` + fields + `
+		}`
+	}
+	connectionResponse := func() map[string]interface{} {
+		return map[string]interface{}{
+			"id":              "connector_id",
+			"group_id":        "group_id",
+			"service":         "service_type",
+			"service_version": 1,
+			"schema":          "schema_name",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"schema_status":      "ready",
+				"sync_state":         "scheduled",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"config":                 map[string]interface{}{},
+			"data_delay_sensitivity": "NORMAL",
+			"data_delay_threshold":   0,
+			"paused":                 storedPaused,
+			"pause_after_trial":      false,
+			"sync_frequency":         60,
+			"schedule_type":          "auto",
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			storedPaused = false
+			patchBodies = nil
+			tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					body := tfmock.RequestBodyToJson(t, req)
+					patchBodies = append(patchBodies, body)
+					if paused, ok := body["paused"].(bool); ok {
+						storedPaused = paused
+					}
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		CheckDestroy: func(s *terraform.State) error {
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config(true, "true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[0], "sync_frequency")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "sync_frequency", "60"),
+				),
+			},
+			{
+				Config: config(false, "false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 2)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[1], "sync_frequency")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "sync_frequency", "60"),
+				),
+			},
+			{Config: config(false, "false"), PlanOnly: true},
+		},
+	})
+}
+
+func TestResourceConnectorScheduleCreateChecksStoredScheduleTypeForContinuousSync(t *testing.T) {
+	tests := []struct {
+		name                 string
+		identity             string
+		frequency            string
+		wantFrequency        float64
+		configuredType       string
+		storedType           string
+		lookupError          bool
+		omitStoredType       bool
+		wantError            string
+		wantOrder            []string
+		wantListInteractions int
+	}{
+		{
+			name:       "manual by id is rejected before patch",
+			identity:   `connector_id = "connector_id"`,
+			storedType: "manual",
+			wantError:  "Continuous Sync Requires Automatic Scheduling",
+			wantOrder:  []string{"GET"},
+		},
+		{
+			name:                 "automatic by group and name is allowed",
+			identity:             "group_id = \"group_id\"\n\t\t\tconnector_name = \"schema_name\"",
+			storedType:           "auto",
+			wantOrder:            []string{"GET", "PATCH"},
+			wantListInteractions: 1,
+		},
+		{
+			name:          "positive frequency does not need a preflight lookup",
+			identity:      `connector_id = "connector_id"`,
+			frequency:     "60",
+			wantFrequency: 60,
+			storedType:    "auto",
+			wantOrder:     []string{"PATCH"},
+		},
+		{
+			name:           "explicit auto switches existing manual connection",
+			identity:       `connector_id = "connector_id"`,
+			configuredType: `schedule_type = "auto"`,
+			storedType:     "manual",
+			wantOrder:      []string{"PATCH"},
+		},
+		{
+			name:        "lookup failure prevents patch",
+			identity:    `connector_id = "connector_id"`,
+			lookupError: true,
+			wantError:   "Unable to Validate Continuous Sync Schedule",
+			wantOrder:   []string{"GET"},
+		},
+		{
+			name:           "missing stored type prevents patch",
+			identity:       `connector_id = "connector_id"`,
+			omitStoredType: true,
+			wantError:      "unrecognized schedule_type",
+			wantOrder:      []string{"GET"},
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			const name = "fivetran_connector_schedule.test_connector_schedule"
+			var order []string
+			var listHandler, detailsHandler, patchHandler *mock.Handler
+			var storedFrequency = 60
+			var storedType = tt.storedType
+			wantFrequency := tt.wantFrequency
+			if tt.frequency == "" {
+				wantFrequency = 0
+			}
+
+			preCheck := func() {
+				tfmock.MockClient().Reset()
+				order = nil
+				listHandler = tfmock.MockClient().When(http.MethodGet, "/v1/connections").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", map[string]interface{}{
+							"items": []interface{}{map[string]interface{}{"id": "connector_id"}},
+						}), nil
+					},
+				)
+				detailsHandler = tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						order = append(order, "GET")
+						if tt.lookupError {
+							return nil, errors.New("connection details unavailable")
+						}
+						response := map[string]interface{}{
+							"id": "connector_id", "group_id": "group_id", "service": "service_type",
+							"service_version": 1, "schema": "schema_name", "paused": false,
+							"pause_after_trial": false, "sync_frequency": storedFrequency,
+							"status": map[string]interface{}{"setup_state": "connected", "sync_state": "scheduled", "update_state": "on_schedule", "is_historical_sync": false, "tasks": []interface{}{}, "warnings": []interface{}{}},
+							"config": map[string]interface{}{},
+						}
+						if !tt.omitStoredType {
+							response["schedule_type"] = storedType
+						}
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", response), nil
+					},
+				)
+				patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connector_id").ThenCall(
+					func(req *http.Request) (*http.Response, error) {
+						order = append(order, "PATCH")
+						body := tfmock.RequestBodyToJson(t, req)
+						if body["sync_frequency"] != wantFrequency {
+							t.Errorf("PATCH body = %v, want sync_frequency %v", body, wantFrequency)
+						}
+						if tt.configuredType != "" && body["schedule_type"] != "auto" {
+							t.Errorf("PATCH body = %v, want schedule_type auto", body)
+						}
+						storedFrequency = int(wantFrequency)
+						storedType = "auto"
+						return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", map[string]interface{}{
+							"id": "connector_id", "group_id": "group_id", "service": "service_type",
+							"service_version": 1, "schema": "schema_name", "paused": false,
+							"pause_after_trial": false, "sync_frequency": storedFrequency,
+							"schedule_type": storedType,
+							"status":        map[string]interface{}{"setup_state": "connected", "sync_state": "scheduled", "update_state": "on_schedule", "is_historical_sync": false, "tasks": []interface{}{}, "warnings": []interface{}{}},
+							"config":        map[string]interface{}{},
+						}), nil
+					},
+				)
+			}
+
+			frequency := tt.frequency
+			if frequency == "" {
+				frequency = "0"
+			}
+			fields := tt.identity + "\n\t\t\tsync_frequency = \"" + frequency + "\"\n\t\t\t" + tt.configuredType
+			config := `resource "fivetran_connector_schedule" "test_connector_schedule" {
+				provider = fivetran-provider
+				` + fields + `
+			}`
+			step := resource.TestStep{Config: config}
+			if tt.wantError != "" {
+				step.ExpectError = regexp.MustCompile(tt.wantError)
+			} else {
+				step.Check = resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						if got := fmt.Sprint(order); got != fmt.Sprint(tt.wantOrder) {
+							return fmt.Errorf("request order = %v, want %v", order, tt.wantOrder)
+						}
+						tfmock.AssertEqual(t, listHandler.Interactions, tt.wantListInteractions)
+						tfmock.AssertEqual(t, detailsHandler.Interactions, lenExpectedGets(tt.wantOrder))
+						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "sync_frequency", fmt.Sprintf("%.0f", wantFrequency)),
+				)
+			}
+			steps := []resource.TestStep{step}
+			if tt.wantError == "" {
+				steps = append(steps, resource.TestStep{Config: config, PlanOnly: true})
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 preCheck,
+				ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+				CheckDestroy:             func(s *terraform.State) error { return nil },
+				Steps:                    steps,
+			})
+			if tt.wantError != "" {
+				tfmock.AssertEqual(t, patchHandler.Interactions, 0)
+			}
+		})
+	}
+}
+
+func lenExpectedGets(order []string) int {
+	count := 0
+	for _, method := range order {
+		if method == "GET" {
+			count++
+		}
+	}
+	return count
 }
 
 func TestResourceConnectorScheduleWithScheduleBlock(t *testing.T) {

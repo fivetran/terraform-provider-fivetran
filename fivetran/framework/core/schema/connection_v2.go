@@ -122,9 +122,9 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 		"sync_frequency": resourceSchema.Int64Attribute{
 			Optional:    true,
 			Computed:    true,
-			Description: "The connection sync frequency in minutes. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
+			Description: "The connection sync frequency in minutes. Set to `0` for continuous sync on eligible connections with `schedule_type = \"auto\"` when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = \"manual\"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.Int64{
-				int64planmodifier.UseStateForUnknown(),
+				syncFrequencyUseStateForUnknown{},
 			},
 		},
 		"schedule_type": resourceSchema.StringAttribute{
@@ -148,7 +148,7 @@ func ConnectionV2ResourceAttributes() map[string]resourceSchema.Attribute {
 			Computed:    true,
 			Description: "Sync start time. Only used when `sync_frequency` is `1440`. Can't be set together with `schedule`, which is the recommended way to set the schedule.",
 			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.UseStateForUnknown(),
+				dailySyncTimeUseStateForUnknown{},
 			},
 		},
 		"connect_card_config": resourceSchema.SingleNestedAttribute{
@@ -427,6 +427,112 @@ func (timeOfDayOffsetPlanModifier) PlanModifyString(_ context.Context, req planm
 // while schedule_type stays the same: after a change, for example from TIME_OF_DAY to CRON, a stored
 // time_of_day no longer applies, so it stays unknown, isn't sent, and takes what the API returns.
 type scheduleFieldUseStateForUnknown struct{}
+
+// syncFrequencyUseStateForUnknown keeps the stored frequency while the schedule stays the same.
+type syncFrequencyUseStateForUnknown struct{}
+
+// dailySyncTimeUseStateForUnknown keeps the stored time only when the frequency and schedule
+// remain unchanged. A daily time does not apply to continuous sync or manual schedules.
+type dailySyncTimeUseStateForUnknown struct{}
+
+func (dailySyncTimeUseStateForUnknown) Description(context.Context) string {
+	return "Keeps the stored daily sync time while its frequency and schedule are unchanged."
+}
+
+func (m dailySyncTimeUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (dailySyncTimeUseStateForUnknown) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if !keepStoredTopLevelScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
+		return
+	}
+
+	var configuredFrequency, storedFrequency types.Int64
+	if diags := req.Config.GetAttribute(ctx, path.Root("sync_frequency"), &configuredFrequency); diags.HasError() {
+		return
+	}
+	if diags := req.State.GetAttribute(ctx, path.Root("sync_frequency"), &storedFrequency); diags.HasError() {
+		return
+	}
+	if configuredFrequency.IsUnknown() || (!configuredFrequency.IsNull() && !configuredFrequency.Equal(storedFrequency)) {
+		return
+	}
+
+	resp.PlanValue = req.StateValue
+}
+
+func (syncFrequencyUseStateForUnknown) Description(context.Context) string {
+	return "Keeps the stored frequency while the schedule is unchanged."
+}
+
+func (m syncFrequencyUseStateForUnknown) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (syncFrequencyUseStateForUnknown) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
+	if keepStoredTopLevelScheduleField(ctx, req.Path, req.Config, req.State, req.PlanValue.IsUnknown(), req.ConfigValue.IsUnknown()) {
+		resp.PlanValue = req.StateValue
+	}
+}
+
+// The API derives sync_frequency and daily_sync_time from the nested schedule. When it
+// changes, leave both unknown so the post-update read can supply the new values.
+func keepStoredTopLevelScheduleField(ctx context.Context, fieldPath path.Path, config tfsdk.Config, state tfsdk.State, planUnknown, configUnknown bool) bool {
+	if !keepStoredScheduleField(ctx, fieldPath, config, state, planUnknown, configUnknown) {
+		return false
+	}
+	var configured, stored types.Object
+	if d := config.GetAttribute(ctx, path.Root("schedule"), &configured); d.HasError() {
+		return false
+	}
+	if configured.IsNull() {
+		return true
+	}
+	if d := state.GetAttribute(ctx, path.Root("schedule"), &stored); d.HasError() {
+		return false
+	}
+	return configuredScheduleMatchesState(configured, stored)
+}
+
+// configuredScheduleMatchesState compares only schedule fields that the configuration sets.
+// The API can return computed defaults such as all seven days, and its time_of_day includes the
+// start offset within the configured hour. Neither should make the top-level derived schedule
+// fields remain unknown when the configured schedule is otherwise unchanged.
+func configuredScheduleMatchesState(configured, stored types.Object) bool {
+	if configured.IsNull() {
+		return true
+	}
+	if configured.IsUnknown() || stored.IsNull() || stored.IsUnknown() {
+		return false
+	}
+
+	storedAttributes := stored.Attributes()
+	for name, configuredValue := range configured.Attributes() {
+		if configuredValue.IsNull() {
+			continue
+		}
+		if configuredValue.IsUnknown() {
+			return false
+		}
+
+		storedValue, ok := storedAttributes[name]
+		if !ok || storedValue.IsNull() || storedValue.IsUnknown() {
+			return false
+		}
+		if name == "time_of_day" {
+			configuredTime, configuredIsString := configuredValue.(types.String)
+			storedTime, storedIsString := storedValue.(types.String)
+			if configuredIsString && storedIsString && core.TimeOfDayWithinOffset(configuredTime.ValueString(), storedTime.ValueString()) {
+				continue
+			}
+		}
+		if !configuredValue.Equal(storedValue) {
+			return false
+		}
+	}
+	return true
+}
 
 func (scheduleFieldUseStateForUnknown) Description(context.Context) string {
 	return "Keeps the stored value while the schedule type is unchanged."

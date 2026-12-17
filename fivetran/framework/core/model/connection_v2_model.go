@@ -191,7 +191,11 @@ func (d *ConnectionV2ResourceModel) readFromResponseData(ctx context.Context, da
 	d.SyncFrequency = intPointerInt64Value(data.SyncFrequency)
 	d.ScheduleType = stringValueOrNull(data.ScheduleType)
 	d.PauseAfterTrial = boolPointerValue(data.PauseAfterTrial)
-	d.DailySyncTime = stringValueOrNull(data.DailySyncTime)
+	if data.SyncFrequency != nil && *data.SyncFrequency == 1440 {
+		d.DailySyncTime = stringValueOrNull(data.DailySyncTime)
+	} else {
+		d.DailySyncTime = types.StringNull()
+	}
 	d.ConnectCardConfig = connectionV2ConnectCardConfigValue(data.ConnectCardConfig)
 	d.DestinationSchemaNames = stringPointerValueOrNull(data.DestinationSchemaNames)
 	d.DestinationConfiguration = connectionV2DestinationConfigurationValue(data.DestinationConfiguration)

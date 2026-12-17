@@ -31,9 +31,9 @@ func GetConnectorScheduleResourceSchema() schema.Schema {
 				Optional: true,
 				Computed: true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("1", "5", "15", "30", "60", "120", "180", "360", "480", "720", "1440"),
+					stringvalidator.OneOf("0", "1", "5", "15", "30", "60", "120", "180", "360", "480", "720", "1440"),
 				},
-				Description: "The connector sync frequency in minutes. Supported values: 1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440.",
+				Description: "The connector sync frequency in minutes. Supported values: 0, 1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440. Set to `\"0\"` for continuous sync on eligible automatically scheduled connections when enabled. Manual schedules have no sync frequency; omit this attribute when `schedule_type = \"manual\"`. Continuous sync is unavailable for Hybrid Deployment or connections with transformations. Omitting this attribute does not enable continuous sync.",
 			},
 			"schedule_type": schema.StringAttribute{
 				Optional:    true,
