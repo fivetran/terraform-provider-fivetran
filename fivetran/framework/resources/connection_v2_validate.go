@@ -136,7 +136,7 @@ func validateConnectionV2ContinuousSyncSchedule(
 	if dailySyncTime.IsUnknown() {
 		dailySyncTime = planned.DailySyncTime
 	}
-	hasDailySyncTime := !dailySyncTime.IsNull() && !dailySyncTime.IsUnknown() && dailySyncTime.ValueString() != ""
+	hasDailySyncTime := !dailySyncTime.IsNull() && !dailySyncTime.IsUnknown()
 	if !hasSchedule && !hasDailySyncTime {
 		return
 	}
@@ -158,7 +158,15 @@ func validateDailySyncTime(configured, planned model.ConnectionV2ResourceModel, 
 	if dailySyncTime.IsUnknown() {
 		dailySyncTime = planned.DailySyncTime
 	}
-	if dailySyncTime.IsNull() || dailySyncTime.IsUnknown() || dailySyncTime.ValueString() == "" {
+	if dailySyncTime.IsNull() || dailySyncTime.IsUnknown() {
+		return
+	}
+	if dailySyncTime.ValueString() == "" {
+		diags.AddAttributeError(
+			path.Root("daily_sync_time"),
+			"Invalid Daily Sync Time",
+			"daily_sync_time cannot be empty. Omit the attribute or set a valid time when sync_frequency is 1440.",
+		)
 		return
 	}
 

@@ -49,11 +49,7 @@ func validateConnectorScheduleContinuousSync(
 		scheduleType = state.ScheduleType
 	}
 	if !scheduleType.IsNull() && !scheduleType.IsUnknown() && scheduleType.ValueString() == "manual" {
-		diags.AddAttributeError(
-			path.Root("sync_frequency"),
-			"Continuous Sync Requires Automatic Scheduling",
-			`sync_frequency = "0" requires schedule_type = "auto". Manual schedules have no sync frequency; omit sync_frequency to keep a manual schedule.`,
-		)
+		addManualContinuousSyncDiagnostic(diags)
 		return
 	}
 
@@ -75,5 +71,13 @@ func validateConnectorScheduleContinuousSync(
 		path.Root("sync_frequency"),
 		"Invalid Continuous Sync Schedule",
 		`sync_frequency = "0" cannot be combined with schedule or daily_sync_time. Remove the other scheduling field to request continuous sync.`,
+	)
+}
+
+func addManualContinuousSyncDiagnostic(diags *diag.Diagnostics) {
+	diags.AddAttributeError(
+		path.Root("sync_frequency"),
+		"Continuous Sync Requires Automatic Scheduling",
+		`sync_frequency = "0" requires schedule_type = "auto". Manual schedules have no sync frequency; omit sync_frequency to keep a manual schedule.`,
 	)
 }

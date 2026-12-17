@@ -148,6 +148,28 @@ func TestConnectionV2ModifyPlanRequiresReplaceForImmutableDynamicFields(t *testi
 	}
 }
 
+func TestConnectionV2ModifyPlanRejectsUnknownDailyTimeResolvedToEmpty(t *testing.T) {
+	t.Parallel()
+
+	plan := connectionV2ModifyPlanModel(t, "google_ads", "group_id", map[string]interface{}{"schema": "app"}, nil)
+	plan.SyncFrequency = types.Int64Value(1440)
+	plan.DailySyncTime = types.StringValue("")
+	configured := plan
+	configured.DailySyncTime = types.StringUnknown()
+
+	req := connectionV2ModifyPlanCreateRequest(t, plan)
+	req.Config.Raw = connectionV2TerraformValue(t, configured)
+
+	r := configuredConnectionV2ForValidation(t, false, &sync.Map{})
+	var resp resource.ModifyPlanResponse
+	r.ModifyPlan(context.Background(), req, &resp)
+
+	assertErrorCount(t, resp.Diagnostics, 1)
+	if resp.Diagnostics[0].Summary() != "Invalid Daily Sync Time" {
+		t.Fatalf("unexpected diagnostic: %v", resp.Diagnostics[0])
+	}
+}
+
 func TestConnectionV2ModifyPlanMovedImmutableSecrets(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

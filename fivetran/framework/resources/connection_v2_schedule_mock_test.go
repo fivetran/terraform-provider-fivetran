@@ -1000,6 +1000,54 @@ func TestConnectionV2ContinuousSyncRejectedByAPIMock(t *testing.T) {
 	})
 }
 
+func TestConnectionV2RejectsEmptyDailySyncTimeBeforeWritesMock(t *testing.T) {
+	const service = "empty_daily_sync_time_mock"
+	var postHandler, patchHandler *mock.Handler
+
+	config := func(frequency string) string {
+		return `resource "fivetran_connection_v2" "test" {
+			provider = fivetran-provider
+			group_id = "group_id"
+			service = "` + service + `"
+			destination_schema_names = "FIVETRAN_NAMING"
+			config = { schema_prefix = "scheduled" }
+			schedule_type = "auto"
+			sync_frequency = ` + frequency + `
+			daily_sync_time = ""
+		}`
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			tfmock.MockClient().When(http.MethodGet, "/v1/metadata/connector-types/"+service).ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					metadataResponse := `{"id":"` + service + `","name":"Empty Daily Sync Time Mock","config":{"type":"object","properties":{"schema_prefix":{"type":"string"}}},"auth":{"type":"object","properties":{}}}`
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", tfmock.CreateMapFromJsonString(t, metadataResponse)), nil
+				},
+			)
+			postHandler = tfmock.MockClient().When(http.MethodPost, "/v1/connections").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", map[string]interface{}{}), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connection_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", map[string]interface{}{}), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config("0"), PlanOnly: true, ExpectError: regexp.MustCompile(`Invalid Daily Sync Time`)},
+			{Config: config("1440"), PlanOnly: true, ExpectError: regexp.MustCompile(`Invalid Daily Sync Time`)},
+		},
+	})
+
+	tfmock.AssertEqual(t, postHandler.Interactions, 0)
+	tfmock.AssertEqual(t, patchHandler.Interactions, 0)
+}
+
 func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T) {
 	const service = "optional_sync_frequency_mock"
 	const name = "fivetran_connection_v2.test"

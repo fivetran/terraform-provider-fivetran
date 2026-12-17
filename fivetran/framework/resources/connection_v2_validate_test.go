@@ -662,6 +662,37 @@ func TestValidateDailySyncTimeRequiresFrequency1440(t *testing.T) {
 	}
 }
 
+func TestValidateDailySyncTimeRejectsExplicitEmptyAndDefersUnknown(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		configuredTime types.String
+		plannedTime    types.String
+		syncFrequency  types.Int64
+		wantErrors     int
+	}{
+		{name: "empty with continuous frequency", configuredTime: types.StringValue(""), syncFrequency: types.Int64Value(0), wantErrors: 1},
+		{name: "empty with daily frequency", configuredTime: types.StringValue(""), syncFrequency: types.Int64Value(1440), wantErrors: 1},
+		{name: "valid daily time", configuredTime: types.StringValue("12:00"), syncFrequency: types.Int64Value(1440)},
+		{name: "omitted configuration ignores inherited empty value", configuredTime: types.StringNull(), plannedTime: types.StringValue(""), syncFrequency: types.Int64Value(1440)},
+		{name: "unknown expression resolves empty", configuredTime: types.StringUnknown(), plannedTime: types.StringValue(""), syncFrequency: types.Int64Value(1440), wantErrors: 1},
+		{name: "unknown expression remains unknown", configuredTime: types.StringUnknown(), plannedTime: types.StringUnknown(), syncFrequency: types.Int64Value(1440)},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			configured := model.ConnectionV2ResourceModel{SyncFrequency: tt.syncFrequency, DailySyncTime: tt.configuredTime}
+			planned := model.ConnectionV2ResourceModel{SyncFrequency: tt.syncFrequency, DailySyncTime: tt.plannedTime}
+			var diags diag.Diagnostics
+			validateDailySyncTime(configured, planned, &diags)
+			assertErrorCount(t, diags, tt.wantErrors)
+		})
+	}
+}
+
 func TestConnectionV2ScheduleValidationIgnoresInheritedValues(t *testing.T) {
 	t.Parallel()
 
