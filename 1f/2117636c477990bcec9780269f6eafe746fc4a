@@ -1,0 +1,21 @@
+fivetran/framework/core/schema/connection_v2.go
+  s_375acb2d22d418::t_c98160baa8c8b0 431,434,439,447,466,474-475,477,479-483,485-487,489-493,495
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_375acb2d22d418::t_7c2a59c6378a4d 558,562,570,599,633-644,665,671-672,679,689-702
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1f2117636c477990bcec9780269f6eafe746fc4a",
+  "prompts": {},
+  "sessions": {
+    "s_375acb2d22d418": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a280d3-39a3-7c42-b75c-768307957f71",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    }
+  }
+}
