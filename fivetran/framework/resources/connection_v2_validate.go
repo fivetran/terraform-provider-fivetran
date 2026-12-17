@@ -36,6 +36,13 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	}
 	validateConnectionV2SecretsOverlap(configMap, secretsMap, path.Root("config"), configSecretsPath, &resp.Diagnostics)
 	validateConnectionV2SecretsOverlap(authMap, authSecretsMap, path.Root("auth"), authSecretsPath, &resp.Diagnostics)
+	esmSections := []externalSecretsSection{
+		{path.Root("config"), configMap},
+		{configSecretsPath, secretsMap},
+		{path.Root("auth"), authMap},
+		{authSecretsPath, authSecretsMap},
+	}
+	validateExternalSecretsReference(data.ExternalSecretsManagerId, data.ExternalSecretsKeysConfig, esmSections, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() || r.GetSkipPlanTimeValidation() {
 		return
 	}
@@ -59,7 +66,7 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 			"auth_secrets is only sent to the API on create and when auth_secrets_version changes. Set auth_secrets_version to be able to rotate the secret values later.",
 		)
 	}
-	if len(configMap) == 0 && len(authMap) == 0 && len(secretsMap) == 0 && len(authSecretsMap) == 0 {
+	if len(configMap) == 0 && len(authMap) == 0 && len(secretsMap) == 0 && len(authSecretsMap) == 0 && data.ExternalSecretsKeysConfig.IsNull() {
 		return
 	}
 
@@ -82,6 +89,7 @@ func (r *connectionV2) ValidateConfig(ctx context.Context, req resource.Validate
 	validateDynamicObject(secretsMap, &meta.Config, configSecretsPath, &resp.Diagnostics)
 	validateDynamicObjectWithoutEnums(authMap, &meta.Auth, path.Root("auth"), &resp.Diagnostics)
 	validateDynamicObject(authSecretsMap, &meta.Auth, authSecretsPath, &resp.Diagnostics)
+	validateExternalSecretsCapableFields(meta.ExternalSecretsKeysConfig, data.ExternalSecretsManagerId, data.ExternalSecretsKeysConfig, esmSections, &resp.Diagnostics)
 }
 
 func validateDailySyncTime(data model.ConnectionV2ResourceModel, diags *diag.Diagnostics) {

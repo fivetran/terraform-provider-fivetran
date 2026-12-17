@@ -15,7 +15,7 @@ func DestinationV2ResourceSchema() resourceSchema.Schema {
 }
 
 func DestinationV2ResourceAttributes() map[string]resourceSchema.Attribute {
-	return map[string]resourceSchema.Attribute{
+	attributes := map[string]resourceSchema.Attribute{
 		"id": resourceSchema.StringAttribute{
 			Computed:    true,
 			Description: "The unique identifier for the destination within the Fivetran system.",
@@ -123,4 +123,8 @@ func DestinationV2ResourceAttributes() map[string]resourceSchema.Attribute {
 			Description: "Specifies whether Fivetran should trust SSH fingerprints automatically. Defaults to `false`.",
 		},
 	}
+	for name, attribute := range externalSecretsReferenceAttributes("destination", "`config` or `config_secrets`") {
+		attributes[name] = attribute
+	}
+	return attributes
 }

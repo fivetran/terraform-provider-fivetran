@@ -63,6 +63,22 @@ func (r *destinationV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		}
 	}
 
+	if !isCreate && !isRootReplacement {
+		secrets, diags := destinationV2ConfigSecretsValue(ctx, req.Config)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		secretsUnknown := secrets.IsUnknown() || secrets.IsUnderlyingValueUnknown()
+		var secretsMap map[string]interface{}
+		if !secretsUnknown {
+			secretsMap, diags = core.DynamicToMapPreserveUnknown(ctx, secrets)
+			resp.Diagnostics.Append(diags...)
+		}
+		validateExternalSecretsTurnedOff(plan.ExternalSecretsManagerId, state.ExternalSecretsManagerId, state.ExternalSecretsKeysConfig,
+			[]map[string]interface{}{planConfig, secretsMap}, secretsUnknown || isWhollyUnknown(plan.Config), "config or config_secrets", &resp.Diagnostics)
+	}
+
 	if !isCreate && !isRootReplacement && len(planConfig) == 0 {
 		return
 	}
@@ -79,13 +95,24 @@ func (r *destinationV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 
+	// A required field can also be read from an External Secrets Manager. A wholly unknown
+	// external_secrets_keys_config may hold any required field, so that check is left to the API.
+	requiredConfig := withMappedFields(planConfig, plan.ExternalSecretsKeysConfig)
+	_, keysUnknown := externalSecretsKeys(plan.ExternalSecretsKeysConfig)
+	validateRequired := func() {
+		if !keysUnknown {
+			validateDestinationV2RequiredFields(ctx, req.Config, requiredConfig, meta, &resp.Diagnostics)
+		}
+	}
 	if isCreate || isRootReplacement {
-		validateDestinationV2RequiredFields(ctx, req.Config, planConfig, meta, &resp.Diagnostics)
+		validateRequired()
 		return
 	}
 
-	if appendImmutableRequiresReplace(planConfig, stateConfig, &meta.Config, path.Root("config"), resp, plan.Service.ValueString(), "", destinationWording) {
-		validateDestinationV2RequiredFields(ctx, req.Config, planConfig, meta, &resp.Diagnostics)
+	// A field moved to external_secrets_keys_config leaves config, which isn't a change of its value.
+	planKeys, _ := externalSecretsKeys(plan.ExternalSecretsKeysConfig)
+	if appendImmutableRequiresReplace(planConfig, withoutMappedFields(stateConfig, planKeys), &meta.Config, path.Root("config"), resp, plan.Service.ValueString(), "", destinationWording) {
+		validateRequired()
 	}
 }
 

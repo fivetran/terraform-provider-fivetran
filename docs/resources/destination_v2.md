@@ -78,6 +78,39 @@ resource "fivetran_destination_v2" "destination" {
 - Terraform doesn't store `config_secrets`, so it can't detect when a secret changes. The values are sent on create and whenever `config_secrets_version` changes: increment it after rotating a secret.
 - To move a secret from `config` to `config_secrets`, remove it from `config`, add it to `config_secrets` and increment `config_secrets_version`.
 
+## Secrets from an External Secrets Manager
+
+-> External Secrets Managers are in Private Preview. They are available on the Business Critical plan.
+
+A destination can read secret fields from an External Secrets Manager (`fivetran_external_secrets_manager`) instead of storing them in Fivetran. Set `external_secrets_manager_id` and map each field to the key of its secret in `external_secrets_keys_config`. See the [AWS Secrets Manager guide](../guides/external_secrets_manager_setup) for a complete example.
+
+```hcl
+resource "fivetran_destination_v2" "destination" {
+    service          = "snowflake"
+    group_id         = "group_id"
+    region           = "GCP_US_EAST4"
+    time_zone_offset = "0"
+
+    config = {
+        host     = "account.snowflakecomputing.com"
+        port     = 443
+        user     = "fivetran"
+        database = "fivetran"
+    }
+
+    external_secrets_manager_id = fivetran_external_secrets_manager.aws.id
+    external_secrets_keys_config = {
+        password = "arn:aws:secretsmanager:us-east-1:123456789012:secret:fivetran/snowflake/password"
+    }
+}
+```
+
+- A mapped field can't also be set in `config` or `config_secrets`. The API doesn't return mapped fields in `config`.
+- While `external_secrets_manager_id` is set, every field that can be read from an External Secrets Manager and has a value must be mapped. Removing a field from `external_secrets_keys_config` clears it.
+- To turn external secrets on for an existing destination, add both attributes and remove the mapped fields from `config` or `config_secrets`. To move the destination to another External Secrets Manager, change `external_secrets_manager_id`.
+- To turn external secrets off, remove both attributes and set every previously mapped field in `config` or `config_secrets` in the same apply. Fields in `config_secrets` are sent in that apply without a version change.
+- After `terraform import`, `external_secrets_manager_id` and `external_secrets_keys_config` are read from the destination.
+
 ## Import
 
 ```shell
@@ -113,6 +146,8 @@ The two resources have different state shapes, so `terraform state mv` doesn't a
 - `config_secrets` (Dynamic, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only secret config fields (fields with `format: password` in destination metadata, for example `password` or `private_key`). Accepts ephemeral values and is never stored in state. Values are sent on create and whenever `config_secrets_version` changes. Requires Terraform 1.11 or later.
 - `config_secrets_version` (Number) Change this value to send the current `config_secrets` to Fivetran, for example after rotating a secret.
 - `daylight_saving_time_enabled` (Boolean) Shift the sync schedule to account for daylight saving time (for `time_zone_offset` values that observe DST).
+- `external_secrets_keys_config` (Map of String) Maps `config` or `config_secrets` field names to the keys of the secrets in the External Secrets Manager that hold their values; for AWS Secrets Manager, the key is the secret name or ARN. Requires `external_secrets_manager_id`. A field can't be set both here and in `config` or `config_secrets`. While external secrets are on, the fields that can be read from an External Secrets Manager can only be set here; a field removed from this map is cleared. The API doesn't return these fields in `config`.
+- `external_secrets_manager_id` (String) The ID of the External Secrets Manager (`fivetran_external_secrets_manager`) the destination reads the fields in `external_secrets_keys_config` from. Requires `external_secrets_keys_config`. Setting it turns external secrets on, changing it moves the destination to another External Secrets Manager, and removing it turns external secrets off: every field in the previous `external_secrets_keys_config` must then be set in `config` or `config_secrets`.
 - `hybrid_deployment_agent_id` (String) The hybrid deployment agent ID that refers to the controller created for the group the destination belongs to.
 - `networking_method` (String) The networking method for the destination. Possible values: `Directly`, `SshTunnel`, `ProxyAgent`, `PrivateLink`.
 - `private_link_id` (String) The private link ID. Required when `networking_method` is `PrivateLink` and the destination supports self-service PrivateLink.

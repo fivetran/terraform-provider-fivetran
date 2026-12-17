@@ -1,0 +1,34 @@
+---
+page_title: "Data Source: fivetran_account"
+---
+
+# Data Source: fivetran_account
+
+This data source returns the Fivetran account that the provider's API key belongs to.
+
+## Example Usage
+
+Use the account ID as the external ID in the trust policy of the IAM role of an `AWS_SECRET_MANAGER` External Secrets Manager:
+
+```hcl
+data "fivetran_account" "current" {
+}
+
+data "aws_iam_policy_document" "fivetran_trust" {
+    statement {
+        actions = ["sts:AssumeRole"]
+        principals {
+            type        = "AWS"
+            # The Fivetran principal from the External Secrets Manager setup instructions.
+            identifiers = [var.fivetran_aws_principal]
+        }
+        condition {
+            test     = "StringEquals"
+            variable = "sts:ExternalId"
+            values   = [data.fivetran_account.current.account_id]
+        }
+    }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

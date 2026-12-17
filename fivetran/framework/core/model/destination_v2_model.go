@@ -31,6 +31,9 @@ type DestinationV2ResourceModel struct {
 	RunSetupTests     types.Bool `tfsdk:"run_setup_tests"`
 	TrustCertificates types.Bool `tfsdk:"trust_certificates"`
 	TrustFingerprints types.Bool `tfsdk:"trust_fingerprints"`
+
+	ExternalSecretsManagerId  types.String `tfsdk:"external_secrets_manager_id"`
+	ExternalSecretsKeysConfig types.Map    `tfsdk:"external_secrets_keys_config"`
 }
 
 func DestinationV2ResourceModelAttrTypes() map[string]attr.Type {
@@ -52,6 +55,8 @@ func DestinationV2ResourceModelAttrTypes() map[string]attr.Type {
 		"run_setup_tests":              types.BoolType,
 		"trust_certificates":           types.BoolType,
 		"trust_fingerprints":           types.BoolType,
+		"external_secrets_manager_id":  types.StringType,
+		"external_secrets_keys_config": types.MapType{ElemType: types.StringType},
 	}
 }
 
@@ -82,6 +87,8 @@ func (d *DestinationV2ResourceModel) readFromResponseData(ctx context.Context, d
 	d.PrivateLinkId = stringValueOrNull(data.PrivateLinkId)
 	d.ProxyAgentId = stringValueOrNull(data.ProxyAgentId)
 	d.HybridDeploymentAgentId = stringValueOrNull(data.HybridDeploymentAgentId)
+	d.ExternalSecretsManagerId = stringValueOrNull(data.ExternalSecretsManagerId)
+	d.ExternalSecretsKeysConfig = ExternalSecretsKeysConfigValue(data.ExternalSecretsKeysConfig)
 
 	configSlot := (*metadata.Property)(nil)
 	if meta != nil {
