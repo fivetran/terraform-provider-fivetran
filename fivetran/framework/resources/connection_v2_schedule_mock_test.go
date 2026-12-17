@@ -75,6 +75,24 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 	}
 
 	connectionResponse := func() map[string]interface{} {
+		var syncFrequency interface{}
+		var dailySyncTime interface{}
+		if storedSchedule != nil {
+			switch storedSchedule["schedule_type"] {
+			case "INTERVAL":
+				switch interval := storedSchedule["interval"].(type) {
+				case int:
+					syncFrequency = interval
+				case int64:
+					syncFrequency = int(interval)
+				case float64:
+					syncFrequency = int(interval)
+				}
+			case "TIME_OF_DAY":
+				syncFrequency = 1440
+				dailySyncTime = storedSchedule["time_of_day"]
+			}
+		}
 		return map[string]interface{}{
 			"id":                       "connection_id",
 			"group_id":                 "group_id",
@@ -91,9 +109,11 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 				"tasks":              []interface{}{},
 				"warnings":           []interface{}{},
 			},
-			"setup_tests": []interface{}{},
-			"config":      map[string]interface{}{"schema_prefix": "scheduled"},
-			"schedule":    storedSchedule,
+			"setup_tests":     []interface{}{},
+			"config":          map[string]interface{}{"schema_prefix": "scheduled"},
+			"sync_frequency":  syncFrequency,
+			"daily_sync_time": dailySyncTime,
+			"schedule":        storedSchedule,
 		}
 	}
 
@@ -250,9 +270,13 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 				// configuration asks for 02:00. Import stores the schedule the API returns, and 02:00
 				// is the hour it starts in, so the import plans no change and sends nothing.
 				PreConfig: func() {
-					storedSchedule = map[string]interface{}{"schedule_type": "TIME_OF_DAY", "time_of_day": "02:36:30", "days_of_week": []interface{}{"MONDAY"}}
+					storedSchedule = map[string]interface{}{
+						"schedule_type": "TIME_OF_DAY",
+						"time_of_day":   "02:36:30",
+						"days_of_week":  []interface{}{"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"},
+					}
 				},
-				Config: connectionV2ScheduleTfConfig(timeOfDay("02:00", `["MONDAY"]`)) + `
+				Config: connectionV2ScheduleTfConfig(timeOfDay("02:00", "")) + `
 
 					import {
 						to = fivetran_connection_v2.test
@@ -269,7 +293,7 @@ func TestConnectionV2ScheduleTimeOfDayMock(t *testing.T) {
 					resource.TestCheckResourceAttr(name, "schedule.time_of_day", "02:36:30"),
 				),
 			},
-			planOnly(timeOfDay("02:00", `["MONDAY"]`)),
+			planOnly(timeOfDay("02:00", "")),
 			{
 				// Only the days change after import. 02:00 is sent, not the stored 02:36:30, and
 				// Fivetran answers with another start time in that hour.
@@ -983,6 +1007,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 	var storedFrequency int
 	var storedPauseAfterTrial bool
 	var storedScheduleType string
+	var returnManualFrequency bool
 	var postBodies []map[string]interface{}
 	var patchBodies []map[string]interface{}
 	var deleteHandler *mock.Handler
@@ -992,8 +1017,10 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			service = "` + service + `"
 			destination_schema_names = "FIVETRAN_NAMING"
 			config = { schema_prefix = "optional" }
-			schedule_type = "` + scheduleType + `"
 			pause_after_trial = ` + map[bool]string{true: "true", false: "false"}[pauseAfterTrial]
+		if scheduleType != "" {
+			fields += "\n\t\t\tschedule_type = \"" + scheduleType + "\""
+		}
 		if frequency != "" {
 			fields += "\n\t\t\tsync_frequency = " + frequency
 		}
@@ -1007,7 +1034,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 	}
 	connectionResponse := func() map[string]interface{} {
 		var responseFrequency interface{} = storedFrequency
-		if storedScheduleType == "manual" {
+		if storedScheduleType == "manual" && !returnManualFrequency {
 			responseFrequency = nil
 		}
 		return map[string]interface{}{
@@ -1031,7 +1058,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			"sync_frequency":    responseFrequency,
 			"schedule_type":     storedScheduleType,
 			"pause_after_trial": storedPauseAfterTrial,
-			"daily_sync_time":   nil,
+			"daily_sync_time":   "03:00",
 		}
 	}
 
@@ -1041,6 +1068,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 			storedFrequency = 60
 			storedPauseAfterTrial = false
 			storedScheduleType = "auto"
+			returnManualFrequency = false
 			postBodies = nil
 			patchBodies = nil
 			tfmock.MockClient().When(http.MethodGet, "/v1/metadata/connector-types/"+service).ThenCall(
@@ -1098,6 +1126,7 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 						return nil
 					},
 					resource.TestCheckResourceAttr(name, "sync_frequency", "60"),
+					resource.TestCheckNoResourceAttr(name, "daily_sync_time"),
 				),
 			},
 			{
@@ -1146,7 +1175,30 @@ func TestConnectionV2OptionalSyncFrequencyDoesNotSynthesizeZeroMock(t *testing.T
 					resource.TestCheckNoResourceAttr(name, "sync_frequency"),
 				),
 			},
-			{Config: configWithScheduleType("", false, "manual"), PlanOnly: true},
+			{
+				PreConfig: func() {
+					// Simulate a connection changed outside Terraform: the API now reports
+					// continuous sync even though its schedule type is manual.
+					storedFrequency = 0
+					returnManualFrequency = true
+				},
+				Config: configWithScheduleType("", true, "manual"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, len(patchBodies), 5)
+						tfmock.AssertKeyDoesNotExist(t, patchBodies[4], "sync_frequency")
+						return nil
+					},
+					resource.TestCheckResourceAttr(name, "schedule_type", "manual"),
+					resource.TestCheckResourceAttr(name, "sync_frequency", "0"),
+				),
+			},
+			{Config: configWithScheduleType("", true, "manual"), PlanOnly: true},
+			{
+				Config:      configWithScheduleType("0", true, ""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Continuous Sync Requires Automatic Scheduling`),
+			},
 		},
 	})
 }

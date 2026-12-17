@@ -50,7 +50,7 @@ func (r *connectorSchedule) Create(ctx context.Context, req resource.CreateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	validateConnectorScheduleContinuousSync(ctx, req.Config, &data, &resp.Diagnostics)
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &data, nil, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -197,7 +197,7 @@ func (r *connectorSchedule) Update(ctx context.Context, req resource.UpdateReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	validateConnectorScheduleContinuousSync(ctx, req.Config, &plan, &resp.Diagnostics)
+	validateConnectorScheduleContinuousSync(ctx, req.Config, &plan, &state, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}

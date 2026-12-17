@@ -492,7 +492,46 @@ func keepStoredTopLevelScheduleField(ctx context.Context, fieldPath path.Path, c
 	if d := state.GetAttribute(ctx, path.Root("schedule"), &stored); d.HasError() {
 		return false
 	}
-	return configured.Equal(stored)
+	return configuredScheduleMatchesState(configured, stored)
+}
+
+// configuredScheduleMatchesState compares only schedule fields that the configuration sets.
+// The API can return computed defaults such as all seven days, and its time_of_day includes the
+// start offset within the configured hour. Neither should make the top-level derived schedule
+// fields remain unknown when the configured schedule is otherwise unchanged.
+func configuredScheduleMatchesState(configured, stored types.Object) bool {
+	if configured.IsNull() {
+		return true
+	}
+	if configured.IsUnknown() || stored.IsNull() || stored.IsUnknown() {
+		return false
+	}
+
+	storedAttributes := stored.Attributes()
+	for name, configuredValue := range configured.Attributes() {
+		if configuredValue.IsNull() {
+			continue
+		}
+		if configuredValue.IsUnknown() {
+			return false
+		}
+
+		storedValue, ok := storedAttributes[name]
+		if !ok || storedValue.IsNull() || storedValue.IsUnknown() {
+			return false
+		}
+		if name == "time_of_day" {
+			configuredTime, configuredIsString := configuredValue.(types.String)
+			storedTime, storedIsString := storedValue.(types.String)
+			if configuredIsString && storedIsString && core.TimeOfDayWithinOffset(configuredTime.ValueString(), storedTime.ValueString()) {
+				continue
+			}
+		}
+		if !configuredValue.Equal(storedValue) {
+			return false
+		}
+	}
+	return true
 }
 
 func (scheduleFieldUseStateForUnknown) Description(context.Context) string {

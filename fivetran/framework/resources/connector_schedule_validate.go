@@ -13,13 +13,14 @@ import (
 var _ resource.ResourceWithValidateConfig = &connectorSchedule{}
 
 func (r *connectorSchedule) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	validateConnectorScheduleContinuousSync(ctx, req.Config, nil, &resp.Diagnostics)
+	validateConnectorScheduleContinuousSync(ctx, req.Config, nil, nil, &resp.Diagnostics)
 }
 
 func validateConnectorScheduleContinuousSync(
 	ctx context.Context,
 	config tfsdk.Config,
 	plan *model.ConnectorSchedule,
+	state *model.ConnectorSchedule,
 	diags *diag.Diagnostics,
 ) {
 	var configured model.ConnectorSchedule
@@ -41,6 +42,11 @@ func validateConnectorScheduleContinuousSync(
 	scheduleType := configured.ScheduleType
 	if (scheduleType.IsNull() || scheduleType.IsUnknown()) && plan != nil {
 		scheduleType = plan.ScheduleType
+	}
+	if (scheduleType.IsNull() || scheduleType.IsUnknown()) && configured.ScheduleType.IsNull() && state != nil {
+		// This computed attribute has no UseStateForUnknown plan modifier, so an omitted type
+		// can remain unknown even though the stored connection is manually scheduled.
+		scheduleType = state.ScheduleType
 	}
 	if !scheduleType.IsNull() && !scheduleType.IsUnknown() && scheduleType.ValueString() == "manual" {
 		diags.AddAttributeError(

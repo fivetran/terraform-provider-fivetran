@@ -656,9 +656,50 @@ func TestValidateDailySyncTimeRequiresFrequency1440(t *testing.T) {
 				DailySyncTime: types.StringValue("12:00"),
 			}
 			var diags diag.Diagnostics
-			validateDailySyncTime(data, &diags)
+			validateDailySyncTime(data, data, &diags)
 			assertErrorCount(t, diags, tt.wantErrors)
 		})
+	}
+}
+
+func TestConnectionV2ScheduleValidationIgnoresInheritedValues(t *testing.T) {
+	t.Parallel()
+
+	configured := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Null(),
+		ScheduleType:  types.StringNull(),
+		DailySyncTime: types.StringNull(),
+	}
+	planned := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Value(0),
+		ScheduleType:  types.StringValue("manual"),
+		DailySyncTime: types.StringValue("03:00"),
+	}
+
+	var diags diag.Diagnostics
+	validateConnectionV2Schedule(configured, planned, &diags)
+	assertNoDiagnostics(t, diags)
+}
+
+func TestConnectionV2ScheduleValidationChecksResolvedConfiguredValues(t *testing.T) {
+	t.Parallel()
+
+	configured := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Unknown(),
+		ScheduleType:  types.StringNull(),
+		DailySyncTime: types.StringValue("12:00"),
+	}
+	planned := model.ConnectionV2ResourceModel{
+		SyncFrequency: types.Int64Value(0),
+		ScheduleType:  types.StringValue("auto"),
+		DailySyncTime: types.StringValue("12:00"),
+	}
+
+	var diags diag.Diagnostics
+	validateConnectionV2Schedule(configured, planned, &diags)
+	assertErrorCount(t, diags, 1)
+	if diags[0].Summary() != "Invalid Daily Sync Time" {
+		t.Fatalf("unexpected diagnostic: %v", diags[0])
 	}
 }
 

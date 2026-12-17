@@ -113,14 +113,12 @@ func (r *connectionV2) Create(ctx context.Context, req resource.CreateRequest, r
 
 	var data model.ConnectionV2ResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	var configured model.ConnectionV2ResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &configured)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	validateDailySyncTime(data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	validateConnectionV2ContinuousSyncSchedule(data.SyncFrequency, data.ScheduleType, &resp.Diagnostics)
+	validateConnectionV2Schedule(configured, data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -303,14 +301,12 @@ func (r *connectionV2) Update(ctx context.Context, req resource.UpdateRequest, r
 	var plan, state model.ConnectionV2ResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	var configured model.ConnectionV2ResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &configured)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	validateDailySyncTime(plan, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	validateConnectionV2ContinuousSyncSchedule(plan.SyncFrequency, plan.ScheduleType, &resp.Diagnostics)
+	validateConnectionV2Schedule(configured, plan, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}

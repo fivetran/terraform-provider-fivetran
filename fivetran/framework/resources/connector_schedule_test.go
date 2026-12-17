@@ -447,6 +447,91 @@ func TestResourceConnectorScheduleContinuousSyncValidation(t *testing.T) {
 	})
 }
 
+func TestResourceConnectorScheduleRejectsContinuousSyncWithStoredManualTypeMock(t *testing.T) {
+	var storedScheduleType string
+	var storedFrequency interface{}
+	var patchBodies []map[string]interface{}
+	var patchHandler *mock.Handler
+
+	connectionResponse := func() map[string]interface{} {
+		return map[string]interface{}{
+			"id":              "connector_id",
+			"group_id":        "group_id",
+			"service":         "service_type",
+			"service_version": 1,
+			"schema":          "schema_name",
+			"status": map[string]interface{}{
+				"setup_state":        "connected",
+				"schema_status":      "ready",
+				"sync_state":         "scheduled",
+				"update_state":       "on_schedule",
+				"is_historical_sync": false,
+				"tasks":              []interface{}{},
+				"warnings":           []interface{}{},
+			},
+			"config":                 map[string]interface{}{},
+			"data_delay_sensitivity": "NORMAL",
+			"data_delay_threshold":   0,
+			"paused":                 false,
+			"pause_after_trial":      false,
+			"sync_frequency":         storedFrequency,
+			"schedule_type":          storedScheduleType,
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfmock.MockClient().Reset()
+			storedScheduleType = "manual"
+			storedFrequency = nil
+			patchBodies = nil
+			tfmock.MockClient().When(http.MethodGet, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+			patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/connections/connector_id").ThenCall(
+				func(req *http.Request) (*http.Response, error) {
+					body := tfmock.RequestBodyToJson(t, req)
+					patchBodies = append(patchBodies, body)
+					if frequency, ok := body["sync_frequency"]; ok && frequency == float64(0) {
+						t.Errorf("unexpected continuous-sync PATCH for a manual schedule: %v", body)
+					}
+					if scheduleType, ok := body["schedule_type"].(string); ok {
+						storedScheduleType = scheduleType
+					}
+					if frequency, ok := body["sync_frequency"]; ok {
+						storedFrequency = frequency
+					}
+					return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", connectionResponse()), nil
+				},
+			)
+		},
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `resource "fivetran_connector_schedule" "test_connector_schedule" {
+					provider = fivetran-provider
+					connector_id = "connector_id"
+					schedule_type = "manual"
+				}`,
+				Check: func(s *terraform.State) error {
+					tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+					return nil
+				},
+			},
+			{
+				Config: `resource "fivetran_connector_schedule" "test_connector_schedule" {
+					provider = fivetran-provider
+					connector_id = "connector_id"
+					sync_frequency = "0"
+				}`,
+				ExpectError: regexp.MustCompile(`Continuous Sync Requires Automatic Scheduling`),
+			},
+		},
+	})
+}
+
 func TestResourceConnectorScheduleOptionalFrequencyDoesNotSendZeroMock(t *testing.T) {
 	const name = "fivetran_connector_schedule.test_connector_schedule"
 

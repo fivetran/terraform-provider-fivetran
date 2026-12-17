@@ -479,6 +479,98 @@ func TestConnectionV2ModifyPlanSkipPlanTimeValidationBypassesMetadataChecks(t *t
 	}
 }
 
+func TestConnectionV2ModifyPlanValidatesSchedulingValues(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name             string
+		configuredFields func(*model.ConnectionV2ResourceModel)
+		plannedFields    func(*model.ConnectionV2ResourceModel)
+		stateFields      func(*model.ConnectionV2ResourceModel)
+		wantDiagnostic   string
+	}{
+		{
+			name: "omitted fields inherited from state are ignored",
+			configuredFields: func(config *model.ConnectionV2ResourceModel) {
+				config.SyncFrequency = types.Int64Null()
+				config.ScheduleType = types.StringNull()
+				config.DailySyncTime = types.StringNull()
+			},
+			plannedFields: func(plan *model.ConnectionV2ResourceModel) {
+				plan.SyncFrequency = types.Int64Value(0)
+				plan.ScheduleType = types.StringValue("manual")
+				plan.DailySyncTime = types.StringValue("03:00")
+			},
+			stateFields: func(state *model.ConnectionV2ResourceModel) {
+				state.SyncFrequency = types.Int64Value(0)
+				state.ScheduleType = types.StringValue("manual")
+				state.DailySyncTime = types.StringValue("03:00")
+			},
+		},
+		{
+			name: "explicit zero uses stored manual schedule type",
+			configuredFields: func(config *model.ConnectionV2ResourceModel) {
+				config.SyncFrequency = types.Int64Value(0)
+				config.ScheduleType = types.StringNull()
+			},
+			plannedFields: func(plan *model.ConnectionV2ResourceModel) {
+				plan.SyncFrequency = types.Int64Value(0)
+				plan.ScheduleType = types.StringValue("manual")
+			},
+			stateFields: func(state *model.ConnectionV2ResourceModel) {
+				state.SyncFrequency = types.Int64Value(0)
+				state.ScheduleType = types.StringValue("manual")
+			},
+			wantDiagnostic: "Continuous Sync Requires Automatic Scheduling",
+		},
+		{
+			name: "resolved zero rejects configured daily time even when plan time validation is skipped",
+			configuredFields: func(config *model.ConnectionV2ResourceModel) {
+				config.SyncFrequency = types.Int64Unknown()
+				config.ScheduleType = types.StringValue("auto")
+				config.DailySyncTime = types.StringValue("12:00")
+			},
+			plannedFields: func(plan *model.ConnectionV2ResourceModel) {
+				plan.SyncFrequency = types.Int64Value(0)
+				plan.ScheduleType = types.StringValue("auto")
+				plan.DailySyncTime = types.StringValue("12:00")
+			},
+			stateFields: func(state *model.ConnectionV2ResourceModel) {
+				state.SyncFrequency = types.Int64Value(60)
+				state.ScheduleType = types.StringValue("auto")
+			},
+			wantDiagnostic: "Invalid Daily Sync Time",
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			configured := connectionV2ModifyPlanModel(t, "google_ads", "group_id", nil, nil)
+			plan := connectionV2ModifyPlanModel(t, "google_ads", "group_id", nil, nil)
+			state := connectionV2ModifyPlanModel(t, "google_ads", "group_id", nil, nil)
+			tt.configuredFields(&configured)
+			tt.plannedFields(&plan)
+			tt.stateFields(&state)
+
+			req := connectionV2ModifyPlanRequest(t, plan, state)
+			req.Config.Raw = connectionV2TerraformValue(t, configured)
+			r := configuredConnectionV2ForValidation(t, true, &sync.Map{})
+			var resp resource.ModifyPlanResponse
+			r.ModifyPlan(context.Background(), req, &resp)
+
+			if tt.wantDiagnostic == "" {
+				assertNoDiagnostics(t, resp.Diagnostics)
+				return
+			}
+			assertErrorCount(t, resp.Diagnostics, 1)
+			assertDiagnosticContains(t, resp.Diagnostics, tt.wantDiagnostic)
+		})
+	}
+}
+
 func TestConnectionV2ModifyPlanSkipsDeleteAndUnknownService(t *testing.T) {
 	t.Parallel()
 
@@ -588,6 +680,10 @@ func connectionV2ModifyPlanRequest(t *testing.T, plan, state model.ConnectionV2R
 	t.Helper()
 	schema := fivetranSchema.ConnectionV2ResourceSchema()
 	return resource.ModifyPlanRequest{
+		Config: tfsdk.Config{
+			Raw:    connectionV2TerraformValue(t, plan),
+			Schema: schema,
+		},
 		Plan: tfsdk.Plan{
 			Raw:    connectionV2TerraformValue(t, plan),
 			Schema: schema,
@@ -603,6 +699,10 @@ func connectionV2ModifyPlanCreateRequest(t *testing.T, plan model.ConnectionV2Re
 	t.Helper()
 	schema := fivetranSchema.ConnectionV2ResourceSchema()
 	return resource.ModifyPlanRequest{
+		Config: tfsdk.Config{
+			Raw:    connectionV2TerraformValue(t, plan),
+			Schema: schema,
+		},
 		Plan: tfsdk.Plan{
 			Raw:    connectionV2TerraformValue(t, plan),
 			Schema: schema,
