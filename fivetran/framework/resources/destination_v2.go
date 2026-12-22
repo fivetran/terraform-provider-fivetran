@@ -130,8 +130,7 @@ func (r *destinationV2) Create(ctx context.Context, req resource.CreateRequest, 
 	if configMap == nil {
 		configMap = map[string]interface{}{}
 	}
-	secrets, diags := destinationV2ConfigSecrets(ctx, req.Config)
-	resp.Diagnostics.Append(diags...)
+	secrets, _ := connectionV2SecretsFromConfig(ctx, req.Config, configSecretsPath, false, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -269,8 +268,7 @@ func (r *destinationV2) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
-	secrets, diags := destinationV2ConfigSecrets(ctx, req.Config)
-	resp.Diagnostics.Append(diags...)
+	secrets, _ := connectionV2SecretsFromConfig(ctx, req.Config, configSecretsPath, false, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -280,8 +278,9 @@ func (r *destinationV2) Update(ctx context.Context, req resource.UpdateRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	applyConfigSecretsToPatch(configPatch, secrets, fieldChanged(plan.ConfigSecretsVersion, state.ConfigSecretsVersion))
-	configPatch = core.CoerceMapToMetadata(configPatch, &meta.Config)
+	// Secrets are sent when config_secrets_version changes or when they move from config, without
+	// immutable or readonly fields, which the API doesn't accept in an update.
+	configPatch = core.CoerceMapToMetadata(applyConnectionV2SecretsToPatch(configPatch, secrets, stateConfig, &meta.Config, fieldChanged(plan.ConfigSecretsVersion, state.ConfigSecretsVersion)), &meta.Config)
 
 	runSetupTestsPlan := core.GetBoolOrDefault(plan.RunSetupTests, destinationV2RunSetupTestsDefault)
 	trustCertificatesPlan := core.GetBoolOrDefault(plan.TrustCertificates, destinationV2TrustCertificatesDefault)

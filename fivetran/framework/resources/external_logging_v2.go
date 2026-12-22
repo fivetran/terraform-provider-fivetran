@@ -418,7 +418,7 @@ func (r *externalLoggingV2) ValidateConfig(ctx context.Context, req resource.Val
 	rejectReadonlyDynamicFields(configMap, &meta.Config, path.Root("config"), &resp.Diagnostics)
 	validateDynamicObject(secretsMap, &meta.Config, configSecretsPath, &resp.Diagnostics)
 	// Overlap with config was already checked above, so only the secret-field check is left.
-	validateConfigSecrets(secretsMap, nil, &meta.Config, &resp.Diagnostics)
+	validateConfigSecrets(secretsMap, &meta.Config, &resp.Diagnostics)
 }
 
 func (r *externalLoggingV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
@@ -505,7 +505,7 @@ func (r *externalLoggingV2) ModifyPlan(ctx context.Context, req resource.ModifyP
 	}
 
 	service := plan.Service.ValueString()
-	comparable := withoutUntrackedImmutableSecrets(planConfig, stateConfig, &meta.Config, &resp.Diagnostics)
+	comparable := withoutUntrackedImmutableSecrets(planConfig, stateConfig, &meta.Config, "external logging service", &resp.Diagnostics)
 	hasImmutableReplacement := appendImmutableRequiresReplace(comparable, stateConfig, &meta.Config, path.Root("config"), resp, service, "", wording)
 
 	// A secret moved from config to config_secrets can still be compared with its tracked value,
@@ -607,26 +607,4 @@ func addLogServiceMetadataError(service string, err error, diags *diag.Diagnosti
 
 func knownAndChanged(plan, state types.String) bool {
 	return !state.IsNull() && !state.IsUnknown() && !plan.IsUnknown() && !plan.Equal(state)
-}
-
-// withoutUntrackedImmutableSecrets returns planConfig without immutable secret fields (format
-// "password") that state doesn't track. Import leaves secrets out of state because the API only
-// returns them masked, so such a field can't be compared and must not plan a replacement: that
-// would delete the log service, for example when migrating from fivetran_external_logging with
-// import blocks. Immutable fields are never sent in an update, so the value stays as it is.
-func withoutUntrackedImmutableSecrets(planConfig, stateConfig map[string]interface{}, slot *metadata.Property, diags *diag.Diagnostics) map[string]interface{} {
-	result := make(map[string]interface{}, len(planConfig))
-	for name, value := range planConfig {
-		prop := core.SlotProp(slot, name)
-		if _, tracked := stateConfig[name]; !tracked && prop != nil && prop.Immutable && prop.Format == "password" && !core.IsDynamicUnknownValue(value) {
-			diags.AddAttributeWarning(
-				path.Root("config").AtName(name),
-				"Immutable Secret Not Compared",
-				fmt.Sprintf("State doesn't hold %s, for example because the log service was imported and the API only returns secrets masked, so Terraform can't check that the configured value matches. The field is immutable: the value is not sent to the API and doesn't recreate the external logging service.", path.Root("config").AtName(name).String()),
-			)
-			continue
-		}
-		result[name] = value
-	}
-	return result
 }

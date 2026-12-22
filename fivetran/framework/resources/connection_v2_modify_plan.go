@@ -165,9 +165,9 @@ func (r *connectionV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 
 	service := plan.Service.ValueString()
 	hasImmutableReplacement := appendImmutableRequiresReplace(planConfig, compareConfig, &meta.Config, path.Root("config"), resp, service, "", connectionWording)
-	hasImmutableReplacement = appendMovedSecretsRequiresReplace(secrets, stateConfig, &meta.Config, configSecretsPath, resp, service) || hasImmutableReplacement
+	hasImmutableReplacement = appendMovedSecretsRequiresReplace(secrets, stateConfig, &meta.Config, configSecretsPath, resp, service, connectionWording) || hasImmutableReplacement
 	hasImmutableReplacement = appendImmutableRequiresReplace(planAuth, compareAuth, &meta.Auth, path.Root("auth"), resp, service, "", connectionWording) || hasImmutableReplacement
-	hasImmutableReplacement = appendMovedSecretsRequiresReplace(authSecrets, stateAuth, &meta.Auth, authSecretsPath, resp, service) || hasImmutableReplacement
+	hasImmutableReplacement = appendMovedSecretsRequiresReplace(authSecrets, stateAuth, &meta.Auth, authSecretsPath, resp, service, connectionWording) || hasImmutableReplacement
 	if hasImmutableReplacement {
 		validateRequired()
 	}
@@ -208,10 +208,10 @@ func withoutPatchedFields(stateValues, patch map[string]interface{}) map[string]
 }
 
 // appendMovedSecretsRequiresReplace plans a replacement when an immutable field moved from config
-// or auth to its secrets attribute with a different value.
-func appendMovedSecretsRequiresReplace(secrets, stateValues map[string]interface{}, slot *metadata.Property, secretsPath path.Path, resp *resource.ModifyPlanResponse, service string) bool {
+// or auth to its secrets attribute with a different value. fivetran_destination_v2 shares it.
+func appendMovedSecretsRequiresReplace(secrets, stateValues map[string]interface{}, slot *metadata.Property, secretsPath path.Path, resp *resource.ModifyPlanResponse, service string, wording dynamicWording) bool {
 	var secretsReplacement resource.ModifyPlanResponse
-	replace := appendImmutableRequiresReplace(movedConnectionV2Secrets(secrets, stateValues), stateValues, slot, secretsPath, &secretsReplacement, service, "", connectionWording)
+	replace := appendImmutableRequiresReplace(movedConnectionV2Secrets(secrets, stateValues), stateValues, slot, secretsPath, &secretsReplacement, service, "", wording)
 	if replace {
 		// Write-only values are null in the plan, so nested replacement paths do not
 		// exist there. Keep field-specific warnings, but replace at the attribute root.

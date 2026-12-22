@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/fivetran/go-fivetran/metadata"
 	"github.com/fivetran/terraform-provider-fivetran/fivetran/framework/core"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -329,4 +330,27 @@ func planUnchangedExceptComputedUnknowns(plan, config, state tftypes.Value) bool
 		}
 	}
 	return true
+}
+
+// withoutUntrackedImmutableSecrets returns planConfig without immutable secret fields (format
+// "password") that state doesn't track. Import leaves secrets out of state because the API only
+// returns them masked, so such a field can't be compared and must not plan a replacement: that
+// would delete the resource, for example when migrating from fivetran_external_logging or
+// fivetran_destination with import blocks. Immutable fields are never sent in an update, so the
+// value stays as it is. resourceName names the resource in the warning, for example "destination".
+func withoutUntrackedImmutableSecrets(planConfig, stateConfig map[string]interface{}, slot *metadata.Property, resourceName string, diags *diag.Diagnostics) map[string]interface{} {
+	result := make(map[string]interface{}, len(planConfig))
+	for name, value := range planConfig {
+		prop := core.SlotProp(slot, name)
+		if _, tracked := stateConfig[name]; !tracked && prop != nil && prop.Immutable && prop.Format == "password" && !core.IsDynamicUnknownValue(value) {
+			diags.AddAttributeWarning(
+				path.Root("config").AtName(name),
+				"Immutable Secret Not Compared",
+				fmt.Sprintf("State doesn't hold %s, for example because the %s was imported and the API only returns secrets masked, so Terraform can't check that the configured value matches. The field is immutable: the value is not sent to the API and doesn't recreate the %s.", path.Root("config").AtName(name).String(), resourceName, resourceName),
+			)
+			continue
+		}
+		result[name] = value
+	}
+	return result
 }

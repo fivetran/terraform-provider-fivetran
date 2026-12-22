@@ -74,9 +74,11 @@ resource "fivetran_destination_v2" "destination" {
 }
 ```
 
-- `config_secrets` accepts only fields with `format: password` in destination metadata. A field can't be set in both `config` and `config_secrets`.
-- Terraform doesn't store `config_secrets`, so it can't detect when a secret changes. The values are sent on create and whenever `config_secrets_version` changes: increment it after rotating a secret.
-- To move a secret from `config` to `config_secrets`, remove it from `config`, add it to `config_secrets` and increment `config_secrets_version`.
+- `config_secrets` accepts only fields with `format: password` in destination metadata. A field can't be set in both `config` and `config_secrets`; this is checked even when `skip_plan_time_validation` is set.
+- Terraform doesn't store `config_secrets`, so it can't detect when a secret changes. The values are sent on create and whenever `config_secrets_version` changes: increment it after rotating a secret. Without `config_secrets_version`, the plan warns that rotated secrets can't be sent later.
+- To move a secret from `config` to `config_secrets`, remove it from `config` and add it to `config_secrets`. The next apply removes it from state and sends mutable values to the API, without changing `config_secrets_version`.
+- Immutable fields are excluded from update requests, including during migration and later version changes. Moving an unchanged immutable secret only removes its stored value. Changing an immutable secret while moving it requires replacing the destination. After migration, changing its write-only value can't be detected, and changing `config_secrets_version` doesn't update it.
+- Removing a field from `config_secrets` doesn't clear it in Fivetran.
 
 ## Import
 
@@ -84,7 +86,7 @@ resource "fivetran_destination_v2" "destination" {
 terraform import fivetran_destination_v2.destination <destination_id>
 ```
 
-The API doesn't return secrets, so after import add the sensitive fields to `config` or `config_secrets` in the resource block. Readonly fields are not tracked in state after import. Import also stores defaults that Fivetran added and you may never have set. If a field like that isn't in your configuration, it stays in state and isn't sent to the API, so the plan doesn't show it as removed. If the same plan changes other `config` fields, the plan does show it as removed and warns about it: the apply stops tracking it but leaves its value on the destination unchanged. To clear an imported field, set it to `null` in `config`.
+The API doesn't return secrets, so after import add the sensitive fields to `config` or `config_secrets` in the resource block. Import doesn't store secrets in state, so Terraform can't compare an immutable secret you add to `config` afterwards: the plan warns instead of replacing the destination, and the value isn't sent to the API. Readonly fields are not tracked in state after import. Import also stores defaults that Fivetran added and you may never have set. If a field like that isn't in your configuration, it stays in state and isn't sent to the API, so the plan doesn't show it as removed. If the same plan changes other `config` fields, the plan does show it as removed and warns about it: the apply stops tracking it but leaves its value on the destination unchanged. To clear an imported field, set it to `null` in `config`.
 
 ## Migrating from `fivetran_destination`
 
@@ -110,7 +112,7 @@ The two resources have different state shapes, so `terraform state mv` doesn't a
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `config_secrets` (Dynamic, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only secret config fields (fields with `format: password` in destination metadata, for example `password` or `private_key`). Accepts ephemeral values and is never stored in state. Values are sent on create and whenever `config_secrets_version` changes. Requires Terraform 1.11 or later.
+- `config_secrets` (Dynamic, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only secret config fields (fields with `format: password` in destination metadata, for example `password` or `private_key`). Accepts ephemeral values and is never stored in state. Values are sent on create and whenever `config_secrets_version` changes; mutable values are also sent when they move from `config`. Immutable fields are excluded from updates. Requires Terraform 1.11 or later.
 - `config_secrets_version` (Number) Change this value to send the current `config_secrets` to Fivetran, for example after rotating a secret.
 - `daylight_saving_time_enabled` (Boolean) Shift the sync schedule to account for daylight saving time (for `time_zone_offset` values that observe DST).
 - `hybrid_deployment_agent_id` (String) The hybrid deployment agent ID that refers to the controller created for the group the destination belongs to.
