@@ -30,12 +30,13 @@ func snowflakeDestinationMetadata() *metadata.DestinationMetadata {
 		Config: metadata.Property{
 			Type: "object",
 			Properties: map[string]*metadata.Property{
-				"host":       {Type: "string"},
-				"port":       {Type: "integer"},
-				"database":   {Type: "string", Immutable: true},
-				"password":   {Type: "string", Format: "password"},
-				"auth":       {Type: "string", Enum: []string{"PASSWORD", "KEY_PAIR"}},
-				"public_key": {Type: "string", Readonly: true},
+				"host":        {Type: "string"},
+				"port":        {Type: "integer"},
+				"database":    {Type: "string", Immutable: true},
+				"password":    {Type: "string", Format: "password"},
+				"private_key": {Type: "string", Format: "password", Immutable: true},
+				"auth":        {Type: "string", Enum: []string{"PASSWORD", "KEY_PAIR"}},
+				"public_key":  {Type: "string", Readonly: true},
 				"nested": {
 					Type: "object",
 					Properties: map[string]*metadata.Property{

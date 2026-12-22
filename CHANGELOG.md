@@ -106,6 +106,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `table_type`: `snowflake`
   - `vacuum_day`: `databricks`
 
+### Fixed
+- `fivetran_destination_v2`: `config_secrets` now handles secrets the same way as `fivetran_connection_v2`:
+  - Changing `config_secrets_version` no longer sends immutable fields, which the API doesn't accept in an update.
+  - Moving a secret from `config` to `config_secrets` sends its value without a version bump, instead of leaving a changed value unsent.
+  - Changing an immutable secret while moving it to `config_secrets` now plans a replacement.
+  - An immutable secret added to `config` after import no longer replaces the destination. Import doesn't store secrets, so the plan warns that Terraform can't compare the value.
+  - A field set in both `config` and `config_secrets` is now rejected even when `skip_plan_time_validation` is set or metadata is unavailable.
+  - The plan warns when `config_secrets` is set without `config_secrets_version`.
+
 ## [v1.9.58](https://github.com/fivetran/terraform-provider-fivetran/compare/v1.9.57...v1.9.58) - 2026-12-02
 
 ### Changed

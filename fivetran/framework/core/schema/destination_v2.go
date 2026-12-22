@@ -45,7 +45,7 @@ func DestinationV2ResourceAttributes() map[string]resourceSchema.Attribute {
 			Optional:    true,
 			Sensitive:   true,
 			WriteOnly:   true,
-			Description: "Write-only secret config fields (fields with `format: password` in destination metadata, for example `password` or `private_key`). Accepts ephemeral values and is never stored in state. Values are sent on create and whenever `config_secrets_version` changes. Requires Terraform 1.11 or later.",
+			Description: "Write-only secret config fields (fields with `format: password` in destination metadata, for example `password` or `private_key`). Accepts ephemeral values and is never stored in state. Values are sent on create and whenever `config_secrets_version` changes; mutable values are also sent when they move from `config`. Immutable fields are excluded from updates. Requires Terraform 1.11 or later.",
 		},
 		"config_secrets_version": resourceSchema.Int64Attribute{
 			Optional:    true,

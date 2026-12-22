@@ -34,6 +34,7 @@ const destinationV2MockMetadata = `
 			"user":       {"type": "string", "readonly": false, "nullable": false, "immutable": false},
 			"database":   {"type": "string", "readonly": false, "nullable": false, "immutable": true},
 			"password":   {"type": "string", "format": "password", "readonly": false, "nullable": true, "immutable": false},
+			"private_key": {"type": "string", "format": "password", "readonly": false, "nullable": true, "immutable": true},
 			"public_key": {"type": "string", "readonly": true, "nullable": false, "immutable": false},
 			"role":       {"type": "string", "readonly": false, "nullable": true, "immutable": false}
 		}
@@ -392,6 +393,158 @@ func TestResourceDestinationV2ConfigSecretsMock(t *testing.T) {
 				Config:      destinationV2SecretsMockConfig(`{ role = "FIVETRAN_ROLE" }`, "2"),
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`is not a secret field`),
+			},
+		},
+	})
+}
+
+func destinationV2SecretsMigrationMockConfig(config, secrets, secretsVersion string) string {
+	return `
+		resource "fivetran_destination_v2" "dest" {
+			provider         = fivetran-provider
+			group_id         = "group_id"
+			service          = "snowflake"
+			time_zone_offset = "0"
+			region           = "GCP_US_EAST4"
+
+			config = {
+				host     = "account.snowflakecomputing.com"
+				port     = 443
+				user     = "fivetran_user"
+				database = "db"
+				` + config + `
+			}
+
+			config_secrets         = ` + secrets + `
+			config_secrets_version = ` + secretsVersion + `
+		}`
+}
+
+// Moving secrets from config to config_secrets keeps them on the destination without a version
+// bump, and a rotation never sends an immutable secret, which the API doesn't accept in an update.
+func TestResourceDestinationV2ConfigSecretsMigrationMock(t *testing.T) {
+	var destinationData map[string]interface{}
+	var patchHandler *mock.Handler
+	var lastPatchConfig map[string]interface{}
+
+	setupMocks := func() {
+		tfmock.MockClient().Reset()
+		destinationData = nil
+		lastPatchConfig = nil
+
+		tfmock.MockClient().When(http.MethodGet, "/v1/metadata/destination-types/snowflake").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", tfmock.CreateMapFromJsonString(t, destinationV2MockMetadata)), nil
+			},
+		)
+
+		tfmock.MockClient().When(http.MethodPost, "/v1/destinations").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				body := tfmock.RequestBodyToJson(t, req)
+				config := tfmock.AssertKeyExists(t, body, "config").(map[string]interface{})
+				tfmock.AssertKeyExistsAndHasValue(t, config, "password", "secret")
+				tfmock.AssertKeyExistsAndHasValue(t, config, "private_key", "key")
+
+				destinationData = tfmock.CreateMapFromJsonString(t, `
+				{
+					"id": "destination_id",
+					"group_id": "group_id",
+					"service": "snowflake",
+					"region": "GCP_US_EAST4",
+					"time_zone_offset": "0",
+					"setup_status": "connected",
+					"daylight_saving_time_enabled": true,
+					"networking_method": "Directly",
+					"setup_tests": [],
+					"config": {
+						"host": "account.snowflakecomputing.com",
+						"port": 443,
+						"user": "fivetran_user",
+						"database": "db",
+						"password": "******",
+						"private_key": "******"
+					}
+				}`)
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusCreated, "Success", destinationData), nil
+			},
+		)
+
+		tfmock.MockClient().When(http.MethodGet, "/v1/destinations/destination_id").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", destinationData), nil
+			},
+		)
+
+		patchHandler = tfmock.MockClient().When(http.MethodPatch, "/v1/destinations/destination_id").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				body := tfmock.RequestBodyToJson(t, req)
+				lastPatchConfig = tfmock.AssertKeyExists(t, body, "config").(map[string]interface{})
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Success", destinationData), nil
+			},
+		)
+
+		tfmock.MockClient().When(http.MethodDelete, "/v1/destinations/destination_id").ThenCall(
+			func(req *http.Request) (*http.Response, error) {
+				destinationData = nil
+				return tfmock.FivetranSuccessResponse(t, req, http.StatusOK, "Destination has been deleted", nil), nil
+			},
+		)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 setupMocks,
+		ProtoV6ProviderFactories: tfmock.ProtoV6ProviderFactories,
+		// Write-only attributes need Terraform 1.11+.
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(version.Must(version.NewVersion("1.11.0"))),
+		},
+		Steps: []resource.TestStep{
+			{
+				// Both secrets start in config, so they are tracked in state.
+				Config: destinationV2SecretsMigrationMockConfig(`
+					password    = "secret"
+					private_key = "key"`, "null", "null"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("fivetran_destination_v2.dest", "config.password", "secret"),
+					resource.TestCheckResourceAttr("fivetran_destination_v2.dest", "config.private_key", "key"),
+				),
+			},
+			{
+				// Moving them with unchanged values updates the destination in place without a
+				// version bump. The mutable secret is sent instead of being cleared; the immutable
+				// one is not sent. Both leave state.
+				Config: destinationV2SecretsMigrationMockConfig("", `{
+					password    = "secret"
+					private_key = "key"
+				}`, "1"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("fivetran_destination_v2.dest", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					func(s *terraform.State) error {
+						tfmock.AssertEqual(t, patchHandler.Interactions, 1)
+						tfmock.AssertEqual(t, len(lastPatchConfig), 1)
+						tfmock.AssertKeyExistsAndHasValue(t, lastPatchConfig, "password", "secret")
+						return nil
+					},
+					resource.TestCheckNoResourceAttr("fivetran_destination_v2.dest", "config.password"),
+					resource.TestCheckNoResourceAttr("fivetran_destination_v2.dest", "config.private_key"),
+				),
+			},
+			{
+				// A rotation sends only the mutable secret.
+				Config: destinationV2SecretsMigrationMockConfig("", `{
+					password    = "rotated"
+					private_key = "key"
+				}`, "2"),
+				Check: func(s *terraform.State) error {
+					tfmock.AssertEqual(t, patchHandler.Interactions, 2)
+					tfmock.AssertEqual(t, len(lastPatchConfig), 1)
+					tfmock.AssertKeyExistsAndHasValue(t, lastPatchConfig, "password", "rotated")
+					return nil
+				},
 			},
 		},
 	})

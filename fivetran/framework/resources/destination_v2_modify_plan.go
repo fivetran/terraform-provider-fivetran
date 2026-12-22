@@ -63,7 +63,12 @@ func (r *destinationV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		}
 	}
 
-	if !isCreate && !isRootReplacement && len(planConfig) == 0 {
+	secrets, _ := connectionV2SecretsFromConfig(ctx, req.Config, configSecretsPath, true, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if !isCreate && !isRootReplacement && len(planConfig) == 0 && len(secrets) == 0 {
 		return
 	}
 
@@ -84,7 +89,13 @@ func (r *destinationV2) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 
-	if appendImmutableRequiresReplace(planConfig, stateConfig, &meta.Config, path.Root("config"), resp, plan.Service.ValueString(), "", destinationWording) {
+	service := plan.Service.ValueString()
+	comparable := withoutUntrackedImmutableSecrets(planConfig, stateConfig, &meta.Config, "destination", &resp.Diagnostics)
+	hasImmutableReplacement := appendImmutableRequiresReplace(comparable, stateConfig, &meta.Config, path.Root("config"), resp, service, "", destinationWording)
+	// A secret moved from config to config_secrets can still be compared with its tracked value,
+	// so changing an immutable one while moving it recreates the destination.
+	hasImmutableReplacement = appendMovedSecretsRequiresReplace(secrets, stateConfig, &meta.Config, configSecretsPath, resp, service, destinationWording) || hasImmutableReplacement
+	if hasImmutableReplacement {
 		validateDestinationV2RequiredFields(ctx, req.Config, planConfig, meta, &resp.Diagnostics)
 	}
 }

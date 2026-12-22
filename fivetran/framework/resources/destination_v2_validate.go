@@ -16,13 +16,22 @@ import (
 )
 
 func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	if r.GetSkipPlanTimeValidation() {
-		return
-	}
-
 	var data model.DestinationV2ResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Overlap is a local configuration error, independent of service metadata: it is checked even
+	// when metadata is unavailable or plan-time validation is skipped.
+	configMap, diags := core.DynamicToMapPreserveUnknown(ctx, data.Config)
+	resp.Diagnostics.Append(diags...)
+	secretsMap := configSecretsMap(ctx, data.ConfigSecrets, true, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateConnectionV2SecretsOverlap(configMap, secretsMap, path.Root("config"), configSecretsPath, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() || r.GetSkipPlanTimeValidation() {
 		return
 	}
 
@@ -30,12 +39,12 @@ func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.Validat
 		return
 	}
 
-	configMap, diags := core.DynamicToMapPreserveUnknown(ctx, data.Config)
-	resp.Diagnostics.Append(diags...)
-	secretsMap, diags := core.DynamicToMapPreserveUnknown(ctx, data.ConfigSecrets)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
-		return
+	if len(secretsMap) > 0 && data.ConfigSecretsVersion.IsNull() {
+		resp.Diagnostics.AddAttributeWarning(
+			path.Root("config_secrets_version"),
+			"Missing Config Secrets Version",
+			"config_secrets is only sent to the API on create and when config_secrets_version changes. Set config_secrets_version to be able to rotate the secret values later.",
+		)
 	}
 
 	meta, err := r.destinationMetadata(ctx, data.Service.ValueString())
@@ -52,8 +61,9 @@ func (r *destinationV2) ValidateConfig(ctx context.Context, req resource.Validat
 
 	validateDynamicObject(configMap, &meta.Config, path.Root("config"), &resp.Diagnostics)
 	rejectReadonlyDynamicFields(configMap, &meta.Config, path.Root("config"), &resp.Diagnostics)
-	validateDynamicObject(secretsMap, &meta.Config, path.Root("config_secrets"), &resp.Diagnostics)
-	validateConfigSecrets(secretsMap, configMap, &meta.Config, &resp.Diagnostics)
+	validateDynamicObject(secretsMap, &meta.Config, configSecretsPath, &resp.Diagnostics)
+	// Overlap with config was already checked above, so only the secret-field check is left.
+	validateConfigSecrets(secretsMap, &meta.Config, &resp.Diagnostics)
 	validateDestinationV2RootFields(data, meta, &resp.Diagnostics)
 }
 
