@@ -1,0 +1,46 @@
+fivetran/framework/resources/connector_schedule_test.go
+  s_6027c86b6682c9::t_f2ab2bee5ead96 5,635-636,647-658,662-663,672-675,677-678,681,684-701,706-739,742-745,747-752,755-759,765-782,784-811
+  s_6027c86b6682c9::t_c49fab8727809a 660,676
+  s_6027c86b6682c9::t_15bcc6d9854dff 637-638,641-646,659,661,679-680,682-683,753-754
+  s_6027c86b6682c9::t_67e309338f5dfc 639-640,664-671,702-705,740-741,746,760-764,783
+  s_6027c86b6682c9::t_44b7bd61d16ea4 812
+fivetran/framework/resources/connection_v2_validate.go
+  s_6027c86b6682c9::t_d87ada13c696db 139,168
+  s_6027c86b6682c9::t_7d0cf7df7944bb 161-167,169
+fivetran/framework/resources/connector_schedule_validate.go
+  s_6027c86b6682c9::t_5725694444cd93 52,76-81
+  s_00a759e3e440fc::t_f708e18a53805f 82-83
+fivetran/framework/resources/connection_v2_validate_test.go
+  s_6027c86b6682c9::t_575dc9bb8771d6 665-668,674-695
+  s_6027c86b6682c9::t_15bcc6d9854dff 669-673
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_6027c86b6682c9::t_213dc567edf151 1003-1050
+fivetran/framework/resources/connector_schedule.go
+  s_6027c86b6682c9::t_6e445a8fb2d579 101-141
+fivetran/framework/resources/connection_v2_modify_plan_test.go
+  s_6027c86b6682c9::t_caf0dd6cd89bc2 151-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d4ef809c6b4189f6a30b02822f380570e78573f9",
+  "prompts": {},
+  "sessions": {
+    "s_00a759e3e440fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28153-83fe-7810-9ef5-75cefb8a5f1f",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    },
+    "s_6027c86b6682c9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2849b-d81c-74b1-972e-c00b74463ac0",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    }
+  }
+}

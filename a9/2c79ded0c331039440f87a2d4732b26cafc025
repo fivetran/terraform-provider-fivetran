@@ -1,0 +1,59 @@
+fivetran/framework/resources/connection_v2_schedule_mock_test.go
+  s_1b88b3eaff79d8::t_ced88f86077b60 1010,1037,1071,1179-1184
+  s_1b88b3eaff79d8::t_2012135047c6a4 78-95,112-116,273-274,277,279,296
+  s_1b88b3eaff79d8::t_c3f1ff29d0a570 275-276
+  s_1b88b3eaff79d8::t_7ac4246af499ed 1021-1023,1061,1129,1178,1185-1201
+fivetran/framework/resources/connection_v2.go
+  s_1b88b3eaff79d8::t_eff3459dc596d5 116-117,121,304-305,309
+fivetran/framework/core/model/connection_v2_model.go
+  s_1b88b3eaff79d8::t_cbb391a50df264 194-198
+CHANGELOG.md
+  s_1b88b3eaff79d8::t_657805e9f4a563 110-111
+  s_1b88b3eaff79d8::t_38ae1b07dda809 11
+  s_1b88b3eaff79d8::t_d6e4f152184046 112
+fivetran/framework/resources/connection_v2_validate.go
+  s_1b88b3eaff79d8::t_2219849fc1c083 26,90-97,99,102-140,146-147,151-161,164-169,172
+fivetran/framework/resources/connector_schedule_validate.go
+  s_1b88b3eaff79d8::t_d3867e6e1faeef 16,23,47-49
+  s_1b88b3eaff79d8::t_328a0bda3f1fdb 46
+  s_7cfa2521656ea4::t_93591d51deefab 50
+fivetran/framework/resources/connector_schedule.go
+  s_1b88b3eaff79d8::t_7eaf34dd409d41 53,200
+fivetran/framework/resources/connector_schedule_test.go
+  s_1b88b3eaff79d8::t_fa918fb98e1c94 450-471,473-534
+  s_1b88b3eaff79d8::t_c3f1ff29d0a570 472
+fivetran/framework/core/schema/connection_v2.go
+  s_1b88b3eaff79d8::t_68240afaeb0a3c 495-534
+fivetran/framework/resources/connection_v2_validate_test.go
+  s_1b88b3eaff79d8::t_ea90a28d497adf 659,665-704
+  s_1b88b3eaff79d8::t_63e853f5bcfb84 705
+fivetran/framework/resources/connection_v2_modify_plan_test.go
+  s_1b88b3eaff79d8::t_55cddfa130dd23 683-686,702-705
+  s_1b88b3eaff79d8::t_cb8cd48ed181fe 482-573
+fivetran/framework/resources/connection_v2_modify_plan.go
+  s_1b88b3eaff79d8::t_4551a737a3b595 27-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a92c79ded0c331039440f87a2d4732b26cafc025",
+  "prompts": {},
+  "sessions": {
+    "s_1b88b3eaff79d8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28483-d260-7d01-9fea-1556c3632051",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    },
+    "s_7cfa2521656ea4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28488-9002-7672-88b8-9191d6f9432d",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "giovannimoya <giovmoya@gmail.com>"
+    }
+  }
+}
